@@ -5,6 +5,7 @@ import ExamRunner from "@/components/ExamRunner";
 import type { Exam, ExplanationLite, Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
 
 export default async function ExamPage({
   params,
@@ -16,20 +17,12 @@ export default async function ExamPage({
   const supabase = await createClient();
   if (!supabase) return <SetupNotice />;
 
-  const [{ id }, { mode }, userRes] = await Promise.all([
-    params,
-    searchParams,
+  const [{ id }, { mode }] = await Promise.all([params, searchParams]);
+
+  // 인증 확인 + 회차/문항/해설 조회를 단 1번의 병렬 라운드트립(Promise.all)으로 실행
+  // (RLS가 쿠키 기반 인증을 직접 검증하므로 비로그인 시 빈 결과 + redirect 처리됨)
+  const [userRes, examRes, questionsRes, explanationsRes] = await Promise.all([
     supabase.auth.getUser(),
-  ]);
-
-  const user = userRes.data.user;
-  if (!user) {
-    redirect(`/login?next=${encodeURIComponent(`/exam/${id}`)}`);
-  }
-
-  // 회차 정보 · 문항 · 해설을 단일 병렬 요청(Promise.all)으로 한꺼번에 조회해
-  // 기존 4단계 순차 대기(워터폴)를 제거합니다.
-  const [examRes, questionsRes, explanationsRes] = await Promise.all([
     supabase.from("exams").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("questions")
@@ -43,6 +36,11 @@ export default async function ExamPage({
       .select("question_id, content, source, model, updated_at, questions!inner(exam_id)")
       .eq("questions.exam_id", id),
   ]);
+
+  const user = userRes.data.user;
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/exam/${id}`)}`);
+  }
 
   if (examRes.error || !examRes.data) notFound();
   const exam = examRes.data as Exam;

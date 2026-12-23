@@ -14,6 +14,7 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
 
 type StdFilter = "all" | Standard;
 

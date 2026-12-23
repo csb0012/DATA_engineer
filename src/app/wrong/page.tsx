@@ -12,6 +12,7 @@ import type {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
 
 export default async function WrongPage() {
   const supabase = await createClient();
