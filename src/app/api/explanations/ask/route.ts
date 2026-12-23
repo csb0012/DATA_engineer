@@ -147,7 +147,7 @@ export async function POST(request: Request) {
 
   const result = await generateWithGeminiFallback(apiKey, prompt, {
     temperature: 0.3,
-    maxOutputTokens: 1024,
+    maxOutputTokens: 512,
     thinkingBudget: 0,
     timeoutMs: 12000,
   });
