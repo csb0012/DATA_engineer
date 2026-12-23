@@ -10,6 +10,7 @@ export interface GeminiResult {
   model?: string;
   status?: number;
   errorDetail?: string;
+  triedModels?: string[];
 }
 
 interface ListModelsResponse {
@@ -35,8 +36,20 @@ function isUsableTextModel(name: string): boolean {
     !lower.includes("aqa") &&
     !lower.includes("robotics") &&
     !lower.includes("computer-use") &&
+    !lower.includes("image") &&
+    !lower.includes("live") &&
     !lower.includes("gemma")
   );
+}
+
+function summarizeErrorDetail(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw) as { error?: { message?: string } };
+    if (parsed?.error?.message) return parsed.error.message.slice(0, 180);
+  } catch {
+    // ignore json parse error
+  }
+  return raw.replace(/\s+/g, " ").trim().slice(0, 180);
 }
 
 async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
@@ -58,14 +71,14 @@ async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
       .map((m) => (m.name ?? "").replace(/^models\//, ""))
       .filter((n) => n && isUsableTextModel(n));
 
-    // 안정 flash 계열 우선 → flash-lite → 나머지(pro 등), 최신 버전 역순
+    // 안정 flash / flash-lite 우선 → pro, 최신 버전 역순
     const sorted = candidates.sort((a, b) => {
       const aFlash = a.includes("flash") ? 0 : 1;
       const bFlash = b.includes("flash") ? 0 : 1;
       if (aFlash !== bFlash) return aFlash - bFlash;
-      const aLite = a.includes("lite") ? 1 : 0;
-      const bLite = b.includes("lite") ? 1 : 0;
-      if (aLite !== bLite) return aLite - bLite;
+      const aPreview = a.includes("preview") || a.includes("exp") ? 1 : 0;
+      const bPreview = b.includes("preview") || b.includes("exp") ? 1 : 0;
+      if (aPreview !== bPreview) return aPreview - bPreview;
       return b.localeCompare(a);
     });
 
@@ -81,7 +94,7 @@ async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
 
 /**
  * 실제 계정에 살아 있는 Gemini 무료 모델을 ListModels 로 먼저 조회(1시간 캐시)해
- * 가장 빠른 최신 flash 모델부터 호출합니다.
+ * 과부하(503) 시 flash-lite / 다른 버전으로 자동 분산 시도합니다.
  */
 export async function generateWithGeminiFallback(
   apiKey: string,
@@ -93,16 +106,16 @@ export async function generateWithGeminiFallback(
   const discovered = await listAvailableFlashModels(apiKey);
   const queue =
     discovered.length > 0
-      ? discovered.slice(0, 6)
+      ? discovered.slice(0, 8)
       : [...FALLBACK_GEMINI_MODELS];
 
-  const tried = new Set<string>();
+  const tried: string[] = [];
   let lastStatus: number | undefined;
   let lastDetail = "";
 
   for (const model of queue) {
-    if (!model || tried.has(model)) continue;
-    tried.add(model);
+    if (!model || tried.includes(model)) continue;
+    tried.push(model);
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
     try {
@@ -117,21 +130,19 @@ export async function generateWithGeminiFallback(
       });
 
       if (!res.ok) {
+        const raw = await res.text().catch(() => "");
         if (lastStatus === undefined || lastStatus === 404 || res.status !== 404) {
           lastStatus = res.status;
-          lastDetail = await res.text().catch(() => "");
-        } else {
-          await res.text().catch(() => "");
+          lastDetail = summarizeErrorDetail(raw);
         }
-        console.error(`Gemini ${model} error:`, res.status);
+        console.error(`Gemini ${model} error:`, res.status, raw.slice(0, 200));
         if (res.status === 404) {
-          // 목록이 오래됐을 수 있어 캐시 무효화
           cachedModels = null;
         }
         if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
           continue;
         }
-        return { ok: false, status: res.status, errorDetail: lastDetail };
+        return { ok: false, status: res.status, errorDetail: lastDetail, triedModels: tried };
       }
 
       const data = (await res.json()) as {
@@ -151,7 +162,7 @@ export async function generateWithGeminiFallback(
         continue;
       }
 
-      return { ok: true, text, model };
+      return { ok: true, text, model, triedModels: tried };
     } catch (err) {
       console.error(`Gemini ${model} exception:`, err);
       lastDetail = err instanceof Error ? err.message : String(err);
@@ -159,5 +170,5 @@ export async function generateWithGeminiFallback(
     }
   }
 
-  return { ok: false, status: lastStatus, errorDetail: lastDetail };
+  return { ok: false, status: lastStatus, errorDetail: lastDetail, triedModels: tried };
 }

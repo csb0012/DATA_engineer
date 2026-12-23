@@ -135,10 +135,14 @@ export async function POST(request: Request) {
   });
 
   if (!result.ok || !result.text) {
+    const triedInfo = result.triedModels?.length
+      ? ` (시도한 모델: ${result.triedModels.join(", ")})`
+      : "";
+    const detailInfo = result.errorDetail ? ` — ${result.errorDetail}` : "";
     return NextResponse.json({
       needsManual: true,
       prompt,
-      reason: `AI 호출에 실패했습니다(HTTP ${result.status ?? "오류"}). 잠시 후 다시 시도하거나 아래 프롬프트를 복사해 질문하세요.`,
+      reason: `AI 호출에 실패했습니다(HTTP ${result.status ?? "오류"})${triedInfo}${detailInfo}. 잠시 후 다시 시도하거나 아래 프롬프트를 복사해 질문하세요.`,
     });
   }
 
