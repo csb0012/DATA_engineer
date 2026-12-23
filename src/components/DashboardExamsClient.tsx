@@ -25,6 +25,7 @@ export interface ExamCardItem {
 }
 
 type ViewMode = "card" | "list";
+type YearFilter = "all" | "other" | number;
 const STORAGE_KEY = "exam-view-mode";
 
 export default function DashboardExamsClient({
@@ -34,16 +35,32 @@ export default function DashboardExamsClient({
   cards: ExamCardItem[];
   showResetLink?: boolean;
 }) {
-  const [viewMode, setViewMode] = useState<ViewMode>("card");
+  // 기본 보기는 리스트(저장된 수동 선택이 있으면 그 값을 우선)
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [yearFilter, setYearFilter] = useState<YearFilter>("all");
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "card" || saved === "list") setViewMode(saved);
     } catch {
-      // localStorage 사용 불가 환경은 기본 카드 보기 유지
+      // localStorage 사용 불가 환경은 기본 리스트 보기 유지
     }
   }, []);
+
+  const years = Array.from(
+    new Set(
+      cards
+        .map((c) => c.year)
+        .filter((y): y is number => typeof y === "number")
+    )
+  ).sort((a, b) => a - b);
+  const hasOther = cards.some((c) => c.year === null || c.year === undefined);
+  const shownCards = cards.filter((c) => {
+    if (yearFilter === "all") return true;
+    if (yearFilter === "other") return c.year === null || c.year === undefined;
+    return c.year === yearFilter;
+  });
 
   function changeView(next: ViewMode) {
     setViewMode(next);
@@ -60,7 +77,9 @@ export default function DashboardExamsClient({
         <h2 className="text-base font-bold text-slate-900">
           회차 목록{" "}
           <span className="text-sm font-medium text-slate-400">
-            {cards.length}개
+            {shownCards.length === cards.length
+              ? `${cards.length}개`
+              : `${shownCards.length}/${cards.length}개`}
           </span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -111,9 +130,62 @@ export default function DashboardExamsClient({
         </div>
       </div>
 
-      {viewMode === "card" ? (
+      {/* 년도별 필터 박스 */}
+      <div
+        role="group"
+        aria-label="년도별 회차 필터"
+        className="mb-3 flex flex-wrap items-center gap-1.5"
+      >
+        <button
+          type="button"
+          onClick={() => setYearFilter("all")}
+          aria-pressed={yearFilter === "all"}
+          className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold transition ${
+            yearFilter === "all"
+              ? "border-indigo-500 bg-indigo-600 text-white shadow-sm"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          전체
+        </button>
+        {years.map((y) => (
+          <button
+            key={y}
+            type="button"
+            onClick={() => setYearFilter(y)}
+            aria-pressed={yearFilter === y}
+            className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold transition ${
+              yearFilter === y
+                ? "border-indigo-500 bg-indigo-600 text-white shadow-sm"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            {y}
+          </button>
+        ))}
+        {hasOther ? (
+          <button
+            type="button"
+            onClick={() => setYearFilter("other")}
+            aria-pressed={yearFilter === "other"}
+            className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold transition ${
+              yearFilter === "other"
+                ? "border-indigo-500 bg-indigo-600 text-white shadow-sm"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            기타
+          </button>
+        ) : null}
+      </div>
+
+      {shownCards.length === 0 ? (
+        <div className="card p-6 text-center text-sm text-slate-500">
+          해당 년도의 회차가 없습니다.
+        </div>
+      ) : viewMode === "card" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          {cards.map((c) => {
+          {shownCards.map((c) => {
             const examProgress = percent(c.attemptedCount, c.total);
             return (
               <article key={c.id} className="card flex flex-col p-4 sm:p-5">
@@ -203,7 +275,7 @@ export default function DashboardExamsClient({
         </div>
       ) : (
         <ul className="card divide-y divide-slate-100 overflow-hidden">
-          {cards.map((c) => {
+          {shownCards.map((c) => {
             const examProgress = percent(c.attemptedCount, c.total);
             return (
               <li key={c.id} className="p-3.5 sm:p-4">

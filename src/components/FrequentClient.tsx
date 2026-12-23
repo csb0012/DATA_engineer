@@ -296,7 +296,7 @@ export default function FrequentClient() {
                   {c.items.map((it) => (
                     <Link
                       key={it.id}
-                      href={`/exam/${encodeURIComponent(it.exam_id)}?mode=study&q=${it.question_no}`}
+                      href={`/exam/${encodeURIComponent(it.exam_id)}?mode=study&q=${it.question_no}&from=frequent`}
                       title={`${it.exam_title} ${it.question_no}번 · 유사도 ${Math.round(it.similarity * 100)}%`}
                       className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                     >

@@ -8,6 +8,7 @@ export const DEVELOPMENT_CONCEPTS: Concept[] = [
     summary:
       "선형 구조(배열·스택·큐·덱·리스트)와 비선형 구조(트리·그래프), 해시 함수와 충돌 해결 기법(개방주소법·체인법)을 정리한다.",
     keywords: ["자료구조", "스택", "큐", "덱", "해싱", "해시 함수", "충돌", "선형 구조", "비선형 구조", "LIFO", "FIFO"],
+    relatedIds: ["tree-basics", "graph", "sorting", "search-algorithms", "python-string-slice"],
     body: `### 선형 구조 vs 비선형 구조
 - **선형 구조**: 데이터를 일렬로 배치 — **배열, 스택, 큐, 덱, 연결 리스트**.
 - **비선형 구조**: 하나의 데이터에 여러 데이터가 연결 — **트리, 그래프**.
@@ -54,6 +55,7 @@ export const DEVELOPMENT_CONCEPTS: Concept[] = [
     summary:
       "트리의 차수·단말 노드·레벨 개념, 포화/완전/사향 이진트리, 전위·중위·후위·레벨 순회를 실제 트리 예시로 계산한다.",
     keywords: ["트리", "이진 트리", "전위 순회", "중위 순회", "후위 순회", "Preorder", "Inorder", "Postorder", "차수", "단말 노드", "레벨", "깊이"],
+    relatedIds: ["data-structures-overview", "graph", "sorting", "search-algorithms"],
     body: `### 트리 기본 용어
 - **노드**: 트리의 원소. **차수(Degree)**: 노드가 가진 **자식 노드 수**. **트리의 차수**: 노드 차수 중 최댓값.
 - **단말 노드(Leaf, 잎)**: 차수가 0인 노드. **내부 노드**: 단말 노드가 아닌 노드.
@@ -118,6 +120,7 @@ export const DEVELOPMENT_CONCEPTS: Concept[] = [
     summary:
       "그래프의 인접 행렬/리스트, DFS와 BFS, 최소 신장 트리(Kruskal·Prim), 최단 경로(Dijkstra·Floyd), 간선 수 공식을 정리한다.",
     keywords: ["그래프", "인접 행렬", "인접 리스트", "DFS", "BFS", "신장 트리", "Kruskal", "Prim", "Dijkstra", "Floyd", "위상 정렬"],
+    relatedIds: ["tree-basics", "data-structures-overview", "sorting", "network-topology-devices", "search-algorithms"],
     body: `### 그래프 기본
 - 정점(Vertex)과 간선(Edge)의 집합. **방향/무방향**, **가중치(가중 그래프)**, **차수(연결된 간선 수)**.
 - **간선 수 공식**: n개의 정점을 가진
@@ -162,6 +165,7 @@ export const DEVELOPMENT_CONCEPTS: Concept[] = [
     summary:
       "7가지 정렬의 동작 원리, [8, 5, 6, 2, 4] 단계별 회전 결과, 시간복잡도(최선/평균/최악)와 안정성을 비교한다.",
     keywords: ["정렬", "버블 정렬", "선택 정렬", "삽입 정렬", "퀵 정렬", "병합 정렬", "힙 정렬", "셸 정렬", "시간복잡도", "안정성", "회전", "pass"],
+    relatedIds: ["search-algorithms", "data-structures-overview", "tree-basics", "page-replacement", "graph"],
     body: `### 7가지 정렬 핵심
 - **버블 정렬(Bubble)**: 인접한 두 원소를 비교·교환하며 큰値を 뒤로 보낸다. 한 회전(Pass)이 끝나면 가장 큰 값이 맨 뒤에 확정.
 - **선택 정렬(Selection)**: **최솟값을 찾아 맨 앞(정렬된 부분 다음)** 과 교환. 회전마다 최소값 하나씩 확정.
@@ -259,6 +263,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "테스트의 기본 원리(결함 집중, 살충제 패러독스 등), 검증/확인, 단위→통합(스텁·드라이버)→시스템→인수 테스트 단계와 V모델을 정리한다.",
     keywords: ["소프트웨어 테스트", "테스트 원리", "단위 테스트", "통합 테스트", "시스템 테스트", "인수 테스트", "스텁", "드라이버", "회귀 테스트", "검증", "확인", "V모델", "알파", "베타"],
+    relatedIds: ["blackbox-testing", "whitebox-testing", "sdlc-models", "sw-quality", "configuration-build"],
     body: `### 테스트의 기본 원리
 - **결함이 존재함을 밝히는 것**이 목적(결함이 없음을 증명하는 것은 아님).
 - **결함 집중(Pareto 원칙)**: 오류의 80%는 전체 모듈의 20%에서 발견된다.
@@ -302,6 +307,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "블랙박스 테스트 6가지(동등분할·경계값 분석·결정 테이블·상태 전이·원인-결과 그래프·오류 추정)와 예시를 정리한다.",
     keywords: ["블랙박스 테스트", "동등분할", "동치분할", "경계값 분석", "결정 테이블", "상태 전이", "원인 결과 그래프", "오류 추정"],
+    relatedIds: ["whitebox-testing", "testing-basics", "sw-quality"],
     body: `**블랙박스 테스트(기능 테스트)** 는 소프트웨어의 **내부 구조를 보지 않고** 입력과 출력(기능)을 기준으로 테스트한다. **명세 기반 테스트**라고도 한다.
 
 ### 기법
@@ -333,6 +339,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "화이트박스 테스트의 커버리지 종류(구문·결정·조건·조건-결정)와 McCabe의 순환복잡도 V(G)=E−N+2 계산을 정리한다.",
     keywords: ["화이트박스 테스트", "구문 커버리지", "결정 커버리지", "조건 커버리지", "조건-결정 커버리지", "McCabe", "순환복잡도", "기초경로", "제어 흐름 그래프"],
+    relatedIds: ["blackbox-testing", "testing-basics", "search-algorithms"],
     body: `**화이트박스 테스트(구조 테스트)** 는 소스 코드의 **내부 논리 구조·경로**를 기준으로 테스트한다.
 
 ### 커버리지 기준
@@ -370,6 +377,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "형상 관리 5절차(계획·식별·통제·감사·기록), 기준선, Git 등 형상 관리 도구와 Ant·Maven·Gradle·Jenkins 등 빌드 도구를 정리한다.",
     keywords: ["형상 관리", "형상 식별", "형상 통제", "형상 감사", "형상 기록", "기준선", "Git", "SVN", "CVS", "Ant", "Maven", "Gradle", "Jenkins", "빌드 자동화"],
+    relatedIds: ["cloud-devops", "packaging-docs", "agile-xp-scrum", "testing-basics", "interface-eai-rest"],
     body: `### 형상 관리(Configuration Management)
 소프트웨어의 **변경을 관리**하고 산출물(코드·문서·빌드 등)을 체계적으로 통제·기록하는 활동.
 **5가지 절차**: **형상 계획 → 형상 식별 → 형상 통제 → 형상 감사 → 형상 기록(상태 보고)**.
@@ -410,6 +418,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "EAI 구축 유형 4가지, ESB, REST와 SOAP 비교, JSON/XML, 인터페이스 구현 검증 도구와 보안을 정리한다.",
     keywords: ["인터페이스", "EAI", "ESB", "REST", "SOAP", "JSON", "XML", "Point-to-Point", "Hub and Spoke", "Message Bus", "인터페이스 보안", "IPSec"],
+    relatedIds: ["architecture-patterns", "tcp-udp-protocols", "configuration-build", "packaging-docs", "osi-7-layer"],
     body: `### EAI(Enterprise Application Integration)
 기업 내 **이기종 애플리케이션·데이터를 통합**하는 기술·솔루션. 구축 유형 4가지:
 - **Point-to-Point**: 애플리케이션 간 **1:1 직접 통신**. 통합 수가 늘면 복잡(N(N−1)/2).
@@ -454,6 +463,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "소프트웨어 패키징 고려사항, 릴리스 노트·매니페스트, DRM, 소프트웨어 문서화 도구(HIPO·NS차트·순서도)를 정리한다.",
     keywords: ["패키징", "배포", "릴리스 노트", "매니페스트", "DRM", "소프트웨어 문서화", "순서도", "NS차트", "HIPO", "형상 관리"],
+    relatedIds: ["configuration-build", "sw-quality", "cloud-devops", "raid-backup-dr", "interface-eai-rest"],
     body: `### 소프트웨어 패키징
 개발된 소프트웨어를 **사용자가 설치·사용할 수 있도록 묶는 작업**.
 - **고려사항**: 사용자의 실행 환경(OS·하드웨어), **가독성·편의성**, 버전 관리·호환성, 암호화·보안, **최소 사양**, 설치·업데이트 절차.
@@ -490,6 +500,7 @@ gap=1: 삽입 정렬 → [2, 4, 5, 6, 8]`,
     summary:
       "선형(순차) 검색과 이진 검색의 비교 횟수·전제 조건, 해싱 검색의 장단점을 정리한다.",
     keywords: ["검색 알고리즘", "순차 검색", "선형 검색", "이진 검색", "이분 검색", "해시 검색", "평균 검색 횟수"],
+    relatedIds: ["sorting", "tree-basics", "data-structures-overview", "graph", "whitebox-testing"],
     body: `### 순차(선형) 검색
 - 배열을 처음부터 끝까지 순서대로 비교. **정렬되지 않은** 데이터에도 사용 가능.
 - 평균 비교 횟수: 성공 시 **(n+1)/2**, 실패 시 **n**. 시간복잡도 O(n).

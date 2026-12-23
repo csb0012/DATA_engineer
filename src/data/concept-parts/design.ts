@@ -8,6 +8,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "요구사항의 도출→분석→명세→확인 4단계와 기능/비기능 요구사항, 정형·비정형 명세 기법, 요구사항 확인 기법을 정리한다.",
     keywords: ["요구사항", "기능 요구사항", "비기능 요구사항", "요구사항 도출", "명세", "정형 명세", "비정형 명세", "요구사항 확인"],
+    relatedIds: ["structured-analysis", "oom-analysis", "uml-diagrams", "sdlc-models", "agile-xp-scrum"],
     body: `### 요구사항 개발 프로세스 (4단계)
 1. **도출(수집)** — 인터뷰, 설문, 브레인스토밍, 델파이, 벤치마킹, 프로토타이핑, 워크숍, 관찰 등으로 요구를 찾는다.
 2. **분석** — 요구사항 간 충돌·중복을 정리하고, **자료 흐름도(DFD)·자료사전(DD)·소단위 명세서·E-R 다이어그램·상태 전이도** 등으로 모델링한다.
@@ -44,6 +45,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "자료 흐름도(DFD)의 4가지 표기 기호, 작성 지침, 자료사전 기호, HIPO·NS차트까지 구조적 분석 도구를 정리한다.",
     keywords: ["DFD", "자료 흐름도", "자료사전", "DD", "소단위 명세서", "구조적 분석", "HIPO", "NS차트"],
+    relatedIds: ["req-process", "oom-analysis", "uml-diagrams", "db-design-distributed"],
     body: `### 자료 흐름도(DFD, Data Flow Diagram)
 시스템을 **처리(Process)와 자료 흐름(Data Flow)** 중심으로 표현하는 구조적 분석의 핵심 도구다.
 - **처리(Process)**: 자료를 변환하는 공정 — 원(버블)으로 표시.
@@ -88,6 +90,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "럼바우의 객체·동적·기능 모델링 순서와 각 방법론의 특징, 객체지향 기본 개념(캡슐화·상속·다형성)을 정리한다.",
     keywords: ["럼바우", "Rumbaugh", "Coad-Yourdon", "Booch", "Jacobson", "객체지향 분석", "객체 모델링", "동적 모델링", "기능 모델링"],
+    relatedIds: ["structured-analysis", "uml-diagrams", "req-process", "solid-oop"],
     body: `### 럼바우(Rumbaugh) 객체지향 분석 (OMT)
 **객체 모델링 → 동적 모델링 → 기능 모델링** 순서로 진행한다.
 1. **객체 모델링(Object Modeling)**: 객체 다이어그램으로 객체·클래스·속성·연산·관계를 표현 — **가장 먼저** 수행.
@@ -127,6 +130,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "UML의 기본 구성 요소와 구조적/행위적 다이어그램 14종, 관계 표기법(집합·포함·의존·실체화), 유스케이스 include/extend를 정리한다.",
     keywords: ["UML", "유스케이스", "클래스 다이어그램", "시퀀스 다이어그램", "상태 다이어그램", "활동 다이어그램", "컴포넌트 다이어그램", "배포 다이어그램", "include", "extend", "스테레오타입"],
+    relatedIds: ["oom-analysis", "req-process", "er-diagram", "architecture-patterns", "structured-analysis"],
     body: `### UML 기본 구성 요소
 - **사물(Thing)**: 구조 사물(클래스·인터페이스·컴포넌트·노드·유스케이스·협력·활동 클래스), 행동 사물(상태·활동), 그룹 사물(패키지), 주해 사물(노트).
 - **관계(Relationship)**: 연관, 집합, 포함, 일반화, 의존, 실체화.
@@ -182,6 +186,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "SOLID(단일 책임·개방 폐쇄·리스코프 치환·인터페이스 분리·의존성 역전)의 뜻과 예시를 정리한다.",
     keywords: ["SOLID", "단일 책임", "개방 폐쇄", "리스코프", "인터페이스 분리", "의존성 역전", "객체지향 원칙", "SRP", "OCP", "LSP", "ISP", "DIP"],
+    relatedIds: ["coupling", "cohesion", "overloading-overriding", "gof-creational", "oom-analysis"],
     body: `### SOLID 원칙
 - **S — SRP (Single Responsibility Principle, 단일 책임 원칙)**: 클래스는 **하나의 책임(변경 이유)** 만 가져야 한다. 변경이 있을 때 다른 기능에 영향 주지 않도록.
 - **O — OCP (Open Closed Principle, 개방-폐쇄 원칙)**: 소프트웨어 요소는 **확장에는 열려 있고 변경에는 닫혀** 있어야 한다. 새 기능은 기존 코드 수정 없이 추가(상속·다형성).
@@ -216,6 +221,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "내용–공통–외부–제어–스탬프–자료 결합도 순서(강한→약한)와 각 결합도의 예시를 정리한다. 결합도는 낮을수록 좋다.",
     keywords: ["결합도", "Coupling", "내용 결합도", "공통 결합도", "외부 결합도", "제어 결합도", "스탬프 결합도", "자료 결합도", "모듈화"],
+    relatedIds: ["cohesion", "sw-design-guidelines", "solid-oop", "architecture-patterns"],
     body: `**결합도**는 두 모듈(모듈과 외부) 사이의 상호 의존 정도다. **결합도가 높을수록** 하나를 바꿀 때 다른 모듈도 바꿔야 해서 유지보수가 어렵다. → **결합도는 낮을수록 좋다(약할수록 좋다).**
 
 ### 강한 순서 (강 → 약)
@@ -253,6 +259,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "기능–순차–통신–절차–시간–논리–우연 응집도 순서(강한→약한)와 대표 예시를 정리한다. 응집도는 높을수록 좋다.",
     keywords: ["응집도", "Cohesion", "기능적 응집도", "순차적 응집도", "통신적 응집도", "절차적 응집도", "시간적 응집도", "논리적 응집도", "우연적 응집도"],
+    relatedIds: ["coupling", "sw-design-guidelines", "solid-oop"],
     body: `**응집도**는 한 모듈 안의 요소(기능)들이 서로 얼마나 밀접하게 관련되어 있는지의 정도다. **응집도가 높을수록** 모듈이 하나의 기능에 집중해 이해·수정이 쉽다. → **응집도는 높을수록 좋다(강할수록 좋다).**
 
 ### 강한 순서 (강 → 약)
@@ -291,6 +298,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "GoF 23패턴 중 생성 패턴 5종(추상 팩토리·빌더·팩토리 메서드·프로토타입·싱글톤)의 목적과 예시를 정리한다.",
     keywords: ["GoF", "디자인 패턴", "생성 패턴", "추상 팩토리", "빌더", "팩토리 메서드", "프로토타입", "싱글톤", "Abstract Factory", "Builder", "Factory Method", "Prototype", "Singleton"],
+    relatedIds: ["gof-structural", "gof-behavioral", "architecture-patterns", "solid-oop"],
     body: `**디자인 패턴**은 소프트웨어 설계에서 자주 발생하는 문제를 해결한 **재사용 가능한 해법**이다. GoF(Gang of Four)가 목적에 따라 **생성(5)·구조(7)·행위(11)** 23종으로 분류했다. 생성 패턴은 **객체 생성 방식**을 다룬다.
 
 ### 생성 패턴 5종
@@ -324,6 +332,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "구조 패턴 7종(어댑터·브리지·컴포지트·데코레이터·퍼사드·플라이웨이트·프록시)의 목적을 정리한다.",
     keywords: ["구조 패턴", "어댑터", "브리지", "컴포지트", "데코레이터", "퍼사드", "플라이웨이트", "프록시", "Adapter", "Bridge", "Composite", "Decorator", "Facade", "Flyweight", "Proxy"],
+    relatedIds: ["gof-creational", "gof-behavioral", "architecture-patterns"],
     body: `구조 패턴은 **클래스·객체를 어떻게 조합해 더 큰 구조**를 만들지에 관한 패턴이다.
 
 ### 구조 패턴 7종
@@ -362,6 +371,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "행위 패턴 11종(책임연쇄·커맨드·인터프리터·반복자·중재자·메멘토·옵서버·상태·전략·템플릿 메서드·방문자)의 목적을 정리한다.",
     keywords: ["행위 패턴", "책임연쇄", "커맨드", "인터프리터", "반복자", "중재자", "메멘토", "옵서버", "상태", "전략", "템플릿 메서드", "방문자", "Observer", "Strategy", "State"],
+    relatedIds: ["gof-creational", "gof-structural", "architecture-patterns", "overloading-overriding"],
     body: `행위 패턴은 **객체 간 책임 분배와 상호작용(메시지 전달)** 에 관한 패턴이다.
 
 ### 행위 패턴 11종
@@ -408,6 +418,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "레이어드·클라이언트-서버·저장소·파이프-필터·브로커·MVC·마스터-슬레이브·P2P·이벤트-버스 등 대표 아키텍처 패턴을 정리한다.",
     keywords: ["소프트웨어 아키텍처", "아키텍처 패턴", "레이어드", "클라이언트 서버", "파이프 필터", "브로커", "MVC", "마스터 슬레이브", "이벤트 버스", "P2P"],
+    relatedIds: ["gof-structural", "gof-behavioral", "cloud-devops", "uml-diagrams", "coupling"],
     body: `### 소프트웨어 아키텍처
 소프트웨어의 **전체 구조와 구성 요소, 그리고 그들 간의 관계**를 설계하는 원리. 좋은 아키텍처의 원리: **모듈화, 추상화, 캡슐화, 정보 은닉, 결합도 ↓·응집도 ↑**.
 
@@ -446,6 +457,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "애자일 선언, XP의 5가지 가치와 12가지 실천법, 스크럼의 3역할·백로그·스프린트·행사(행사는 15분 데일리 스크럼 등)를 정리한다.",
     keywords: ["애자일", "XP", "익스트림 프로그래밍", "스크럼", "스프린트", "제품 백로그", "스크럼 마스터", "데일리 스크럼", "지속적 통합", "짝 프로그래밍", "TDD"],
+    relatedIds: ["sdlc-models", "req-process", "methodology-cbd", "configuration-build"],
     body: `### 애자일(Agile) 선언문 4가지 가치
 내용·절차보다 **상호작용**, 문서보다 **동작하는 소프트웨어**, 계약 협상보다 **고객과의 협력**, 계획을 따르기보다 **변화에 반응**이 더 가치 있다.
 
@@ -481,6 +493,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "UI 설계 원칙 4가지(직관성·유효성·학습성·유연성), UI 유형(CLI/GUI/NUI/VUI/OUI), UI 설계 도구(와이어프레임·목업·스토리보드·프로토타입)를 정리한다.",
     keywords: ["UI 설계", "UX", "직관성", "유효성", "학습성", "유연성", "와이어프레임", "목업", "스토리보드", "프로토타입", "GUI", "NUI", "VUI"],
+    relatedIds: ["req-process", "uml-diagrams", "solid-oop", "sw-design-guidelines"],
     body: `### UI(User Interface) 설계 원칙
 - **직관성**: 누구나 **쉽게 이해하고 사용**할 수 있어야 한다.
 - **유효성**: 사용자의 목적을 **정확하고 완전하게 달성**할 수 있어야 한다.
@@ -516,6 +529,7 @@ export const DESIGN_CONCEPTS: Concept[] = [
     summary:
       "상향식/하향식 설계, 모듈화 원리, FAN-IN 최대화·FAN-OUT 최소화, 힉스(Hicks) 정리, 소프트웨어 설계의 기본 지침을 정리한다.",
     keywords: ["소프트웨어 설계 지침", "모듈화", "FAN-IN", "FAN-OUT", "상향식 설계", "하향식 설계", "정보 은닉", "추상화", "힉스 정리"],
+    relatedIds: ["coupling", "cohesion", "solid-oop", "architecture-patterns", "ui-ux-design"],
     body: `### 설계 기법 — 하향식 vs 상향식
 - **하향식 설계(Top-Down)**: 최상위 모듈(전체)에서 하위 모듈로 내려가며 설계. **인터페이스가 이미 정의**되어 있어 통합이 간단하지만, 상위 모듈을 먼저 설계해야 하는 부담. **재사용성이 낮다**.
 - **상향식 설계(Bottom-Up)**: 하위 모듈부터 설계하고 조립. **재사용성·확장성이 높다**. 인터페이스가 아직 성립되지 않을 수 있어 통합이 어려울 수 있다.

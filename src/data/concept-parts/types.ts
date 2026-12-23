@@ -26,6 +26,8 @@ export interface Concept {
   title: string;
   summary: string;
   keywords: string[];
+  /** 연계 개념 id 목록 (개념 카드에서 바로 이동) */
+  relatedIds?: string[];
   /** MarkdownLite 형식: **굵게**, ### 제목, - 목록, 1. 번호목록, --- 구분선 */
   body: string;
   tables?: ConceptTable[];

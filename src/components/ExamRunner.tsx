@@ -25,6 +25,9 @@ interface ExamRunnerProps {
   initialMode: Mode;
   initialStudyAnswers?: Record<string, number>;
   initialQuestionNo?: number;
+  /** 뒤로가기 링크 (출처 페이지로 복귀) */
+  backHref?: string;
+  backLabel?: string;
 }
 
 interface SubjectResult {
@@ -44,6 +47,8 @@ export default function ExamRunner({
   initialMode,
   initialStudyAnswers = {},
   initialQuestionNo,
+  backHref = "/",
+  backLabel = "← 대시보드",
 }: ExamRunnerProps) {
   const total = questions.length;
   const totalTime = Math.max(1, exam.time_limit_minutes) * 60;
@@ -315,10 +320,10 @@ export default function ExamRunner({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/"
+              href={backHref}
               className="text-sm font-medium text-slate-500 hover:text-slate-700"
             >
-              ← 대시보드
+              {backLabel}
             </Link>
             <span
               className={`chip ${

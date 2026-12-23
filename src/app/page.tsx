@@ -22,6 +22,17 @@ function parseStd(value: string | undefined): StdFilter {
   return value === "2027" || value === "legacy" ? value : "all";
 }
 
+function compareExamsAsc(a: Exam, b: Exam): number {
+  const ay = a.year;
+  const by = b.year;
+  if (ay !== null && by !== null) {
+    return ay - by || (a.round ?? 0) - (b.round ?? 0) || a.id.localeCompare(b.id);
+  }
+  if (ay !== null) return -1;
+  if (by !== null) return 1;
+  return a.id.localeCompare(b.id);
+}
+
 const FILTER_TABS: Array<{ key: StdFilter; label: string; desc: string }> = [
   { key: "all", label: "전체", desc: "" },
   { key: "2027", label: "2027년 개편", desc: "4과목 80문항" },
@@ -82,8 +93,12 @@ export default async function HomePage({
   const examMap = new Map<string, Exam>();
   for (const e of exams) examMap.set(e.id, e);
 
-  const filteredExams =
-    stdFilter === "all" ? exams : exams.filter((e) => e.standard === stdFilter);
+  // 연도 오름차순(2022 → 2026), 같은 해는 1회→2회→3회, 테마는 맨 아래(theme-01~05)
+  const filteredExams = (
+    stdFilter === "all" ? exams : exams.filter((e) => e.standard === stdFilter)
+  )
+    .slice()
+    .sort(compareExamsAsc);
   const filteredExamIds = new Set(filteredExams.map((e) => e.id));
   const filteredQuestions = questions.filter((q) =>
     filteredExamIds.has(q.exam_id)

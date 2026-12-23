@@ -8,6 +8,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "폭포수, 프로토타입, 나선형, 반복적·점증적, V모델, 애자일 등 생명주기 모형의 특징과 장단점을 비교한다.",
     keywords: ["생명주기", "폭포수 모형", "프로토타입", "나선형 모형", "V모델", "반복적", "점증적", "RAD", "애자일", "SDLC"],
+    relatedIds: ["req-process", "agile-xp-scrum", "testing-basics", "methodology-cbd", "cost-estimation"],
     body: `### 소프트웨어 생명주기(SDLC)
 요구사항 분석 → 설계 → 구현 → 테스트 → 배포/유지보수 단계를 거치는 과정. 각 단계를 어떤 순서·반복으로 수행할지가 **생명주기 모형(프로세스 모형)** 이다.
 
@@ -42,6 +43,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "하향식(전문가 감정·델파이)과 상향식(LOC·FP·COCOMO·Putnam) 비용 산정 기법, COCOMO 유형과 FP 구성 요소를 정리한다.",
     keywords: ["비용 산정", "비용 산출", "LOC", "기능점수", "FP", "COCOMO", "Putnam", "델파이", "전문가 감정", "Rayleigh-Norden", "보헴"],
+    relatedIds: ["project-schedule-risk", "sdlc-models", "sw-quality"],
     body: `### 비용 산정 방법 분류
 - **하향식(Top-Down)**: **전문가 감정**, **델파이(Delphi)** — 전체 프로젝트를 기준으로 비용 산정(경험·합의).
   - **델파이**: 여러 전문가의 의견을 반복 설문으로 좁혀 합의(익명성).
@@ -110,6 +112,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "일정 산정 도구(WBS, PERT/CPM, 간트차트), 임계경로, 위험 관리 절차, SPICE와 CMMI 5단계를 정리한다.",
     keywords: ["프로젝트 관리", "WBS", "PERT", "CPM", "임계경로", "간트차트", "위험 관리", "델파이", "몬테카를로", "SPICE", "CMMI"],
+    relatedIds: ["cost-estimation", "sdlc-models", "sw-quality"],
     body: `### 일정 산정 · 프로젝트 관리 도구
 - **WBS(Work Breakdown Structure)**: 프로젝트를 **작업 단위로 분할**한 계층 구조(일정·비용·조직 기초).
 - **PERT(Program Evaluation and Review Technique)**: 작업의 **불확실성**을 고려한 네트워크 기법. **3점 추정**(낙관치 a, 정상치 m, 비관치 b) → **기대 시간 = (a + 4m + b) / 6**. **계획·통제** 중심, 프로젝트 완료 시간 추정.
@@ -147,6 +150,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "DoS/DDoS(Smurf, TearDrop, SYN Flood, Ping of Death), 스니핑·스푸핑·MITM, SQL Injection·XSS·CSRF, 악성코드 유형을 정리한다.",
     keywords: ["DoS", "DDoS", "Smurf", "TearDrop", "SYN Flood", "Ping of Death", "스니핑", "스푸핑", "MITM", "SQL Injection", "XSS", "CSRF", "악성코드", "웜", "트로이 목마", "랜섬웨어"],
+    relatedIds: ["cryptography", "access-control", "security-solutions", "tcp-udp-protocols"],
     body: `### 서비스 거부 공격(DoS / DDoS)
 - **DoS(Denial of Service)**: 대상 시스템의 자원을 고갈시켜 정상 서비스 불가.
 - **DDoS(분산 DoS)**: 다수의 좀비 PC(봇넷)로 분산 공격.
@@ -202,6 +206,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "대칭키(DES·AES·SEED·ARIA), 비대칭키(RSA·ECC·ElGamal), 해시(MD5·SHA), PKI·전자서명·인증서를 표로 정리한다.",
     keywords: ["암호화", "대칭키", "비대칭키", "공개키", "DES", "AES", "SEED", "ARIA", "RSA", "ECC", "해시", "MD5", "SHA", "PKI", "전자서명", "인증서"],
+    relatedIds: ["security-attacks", "access-control", "security-solutions", "interface-eai-rest"],
     body: `### 대칭키 암호(비밀키 암호) — 관용 암호
 - **암호화와 복호화에 같은 키** 사용. **빠르다**. 단점: **키 분배·관리** 어려움, 사용자 수가 많으면 필요한 키 수가 n(n−1)/2로 급증.
 - 알고리즘: **DES**(64비트 블록, 56비트 키), **3DES**, **AES**(128비트 블록, 128/192/256비트 키), **IDEA**, **SEED**(128비트), **ARIA**(128/192/256), Blowfish, RC4.
@@ -244,6 +249,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "접근통제 정책(DAC/MAC/RBAC), 절차(식별→인증→인가), 인증 유형(지식·소유·존재 기반), 생체인식·SSO·OAuth·JWT를 정리한다.",
     keywords: ["접근통제", "DAC", "MAC", "RBAC", "임의적 접근통제", "강제적 접근통제", "역할 기반", "인증", "생체인식", "SSO", "OAuth", "JWT", "식별", "인가"],
+    relatedIds: ["security-attacks", "cryptography", "security-solutions", "unix-commands"],
     body: `### 접근통제(Access Control) 정책
 - **DAC(Discretionary, 임의적 접근통제)**: **데이터 소유자**가 접근 권한을 결정. **신분 기반** 정책. 유연하지만 권한 관리가 어려움.
 - **MAC(Mandatory, 강제적 접근통제)**: **중앙 관리자**가 보안 등급(레이블)으로 권한 부여. 주체 등급 ≥ 객체 등급이어야 접근(**규칙 기반**). 군사·정부에서 사용, 엄격.
@@ -289,6 +295,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "기밀성·무결성·가용성, 방화벽·IDS/IPS·WAF·DMZ·VPN·NAC·DLP·SIEM 등 보안 솔루션과 ISMS·ISMS-P 인증을 정리한다.",
     keywords: ["정보보안", "기밀성", "무결성", "가용성", "방화벽", "IDS", "IPS", "WAF", "DMZ", "VPN", "NAC", "DLP", "SIEM", "ESM", "ISMS", "보안 솔루션"],
+    relatedIds: ["security-attacks", "cryptography", "access-control", "network-topology-devices", "unix-commands"],
     body: `### 정보보안의 3대 요소
 - **기밀성(Confidentiality)**: 인가된 사용자만 정보에 접근.
 - **무결성(Integrity)**: 정보가 허가 없이 변경·훼손되지 않음.
@@ -336,6 +343,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "IaaS/PaaS/SaaS, 하이퍼바이저, Docker·쿠버네티스, CI/CD, 마이크로서비스, SOA, 서버리스 등 신기술을 정리한다.",
     keywords: ["클라우드", "IaaS", "PaaS", "SaaS", "가상화", "하이퍼바이저", "Docker", "컨테이너", "쿠버네티스", "DevOps", "CI/CD", "마이크로서비스", "SOA", "서버리스"],
+    relatedIds: ["iot-network-newtech", "bigdata-ai-blockchain", "configuration-build", "raid-backup-dr", "architecture-patterns"],
     body: `### 클라우드 컴퓨팅
 인터넷을 통해 컴퓨팅 자원을 **필요한 만큼 빌려 쓰는 서비스**.
 - **IaaS(Infrastructure as a Service)**: 서버·스토리지·네트워크 등 **인프라** 제공(예: AWS EC2).
@@ -375,6 +383,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "SDN·NFV·MQTT·CoAP·BLE·Zigbee·NFC·RFID·LPWA·5G 등 네트워크·IoT 신기술 용어를 정리한다.",
     keywords: ["SDN", "NFV", "MQTT", "CoAP", "BLE", "Zigbee", "NFC", "RFID", "LPWA", "5G", "IoT", "사물인터넷", "메시 네트워크", "NFV"],
+    relatedIds: ["cloud-devops", "bigdata-ai-blockchain", "network-topology-devices", "osi-7-layer"],
     body: `### 네트워크 소프트웨어화
 - **SDN(Software Defined Networking)**: **제어부(컨트롤러)와 데이터부(스위치)를 분리**해 소프트웨어로 네트워크를 제어·관리. **OpenFlow** 프로토콜.
 - **NFV(Network Function Virtualization)**: 방화벽·라우터 등 **네트워크 기능을 가상화**(전용 장비 → 범용 서버의 VM).
@@ -417,6 +426,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "빅데이터 3V·하둡·맵리듀스·NoSQL, 머신러닝/딥러닝, 블록체인·NFT, 메타버스·디지털 트윈 등 최신 기술 용어를 정리한다.",
     keywords: ["빅데이터", "3V", "하둡", "HDFS", "맵리듀스", "NoSQL", "데이터레이크", "머신러닝", "딥러닝", "블록체인", "NFT", "메타버스", "디지털 트윈", "VR", "AR"],
+    relatedIds: ["cloud-devops", "iot-network-newtech", "raid-backup-dr"],
     body: `### 빅데이터
 - **3V**: **Volume(규모)**, **Variety(다양성)**, **Velocity(속도)** + **Veracity(신뢰성)**, **Value(가치)** → 5V.
 - **하둡(Hadoop)**: 분산 저장 **HDFS** + 분산 처리 **맵리듀스(MapReduce)**. 대용량 데이터를 여러 서버에 분산 처리. **YARN** 리소스 관리, **Hive**(SQL 유사), **HBase**.
@@ -464,6 +474,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "구조적 방법론, 정보공학, 객체지향(RUP), CBD, 제품 계열, 애자일·린과 테일러링 고려사항, 재사용/재공학을 정리한다.",
     keywords: ["개발 방법론", "구조적 방법론", "정보공학 방법론", "CBD", "컴포넌트 기반", "RUP", "제품 계열", "테일러링", "테일러링 고려사항", "재사용", "린"],
+    relatedIds: ["sdlc-models", "agile-xp-scrum", "sw-design-guidelines", "configuration-build", "sw-quality"],
     body: `### 소프트웨어 개발 방법론
 - **구조적 방법론**: **기능(프로세스) 중심**, 분할과 정복, **자료 흐름도(DFD)**·자료사전·구조도. 단점: 데이터 중심 아님, 변경에 약함.
 - **정보공학 방법론**: **데이터(정보) 중심**, ISP(정보 전략 계획), BPR, **E-R 다이어그램**, CASE 도구. 대규모 정보 시스템에 적합.
@@ -506,6 +517,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "RAID 0/1/5/6/10의 특징과 최소 디스크 수, DAS/NAS/SAN, 백업 방식(전체·차등·증분), RTO/RPO와 고가용성을 정리한다.",
     keywords: ["RAID", "RAID 0", "RAID 1", "RAID 5", "RAID 6", "RAID 10", "DAS", "NAS", "SAN", "백업", "차등 백업", "증분 백업", "RTO", "RPO", "재해복구"],
+    relatedIds: ["cloud-devops", "security-solutions", "bigdata-ai-blockchain", "packaging-docs"],
     body: `### RAID (Redundant Array of Inexpensive Disks)
 여러 디스크를 묶어 성능(스트라이핑)·신뢰성(미러링·패리티)을 높이는 기술.
 - **RAID 0**: **스트라이핑**(데이터 분산 저장) — 성능↑, **패리티·미러링 없음**(한 디스크 고장 시 전체 손실), 최소 2개, 용량 100%.
@@ -558,6 +570,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "ISO/IEC 9126의 6가지 품질 특성, ISO/IEC 25010, McCall의 품질 요구사항 11가지, CMMI 5단계를 정리한다.",
     keywords: ["소프트웨어 품질", "ISO 9126", "ISO 25010", "McCall", "기능성", "신뢰성", "사용성", "효율성", "유지보수성", "이식성", "CMMI", "품질 특성"],
+    relatedIds: ["testing-basics", "sdlc-models", "project-schedule-risk", "methodology-cbd", "blackbox-testing"],
     body: `### ISO/IEC 9126 — 소프트웨어 품질 특성 6가지
 1. **기능성(Functionality)**: 요구된 기능을 정확히 제공.
 2. **신뢰성(Reliability)**: 정해진 기간 동안 오류 없이 수행.
@@ -596,6 +609,7 @@ export const MANAGEMENT_CONCEPTS: Concept[] = [
     summary:
       "성형·버스형·링형·트리형·메시형 토폴로지, 허브·스위치·라우터·게이트웨이 등 장비, 유니캐스트·브로드캐스트·멀티캐스트, 회선/패킷 교환을 정리한다.",
     keywords: ["네트워크 토폴로지", "성형", "버스형", "링형", "트리형", "메시형", "네트워크 장비", "라우터", "스위치", "게이트웨이", "유니캐스트", "브로드캐스트", "멀티캐스트", "패킷 교환"],
+    relatedIds: ["osi-7-layer", "ip-subnetting", "tcp-udp-protocols", "security-solutions", "graph"],
     body: `### 네트워크 토폴로지(망 구성)
 - **성형(Star)**: 중앙 허브/스위치에 모든 노드 연결 — 고장 발견·관리 쉬움, 중앙 장애 시 전체 영향.
 - **버스형(Bus)**: 하나의 공유 회선(백본)에 연결 — 설치 간단·비용 저렴, 충돌 발생·장애 위치 파악 어려움.

@@ -8,6 +8,7 @@ export const PROGRAMMING_CONCEPTS: Concept[] = [
     summary:
       "포인터 선언·역참조(&, *), 배열과 포인터의 관계, 포인터 연산(증감·가감)을 실제 코드 출력 예시로 정리한다.",
     keywords: ["C언어", "포인터", "배열", "역참조", "주소", "포인터 연산", "이중 포인터", "&", "*"],
+    relatedIds: ["c-increment-operator", "c-bit-operator", "memory-management"],
     body: `### 포인터 기본
 - 포인터 변수는 **메모리 주소**를 저장한다. int *p: int형을 가리키는 포인터.
 - **&x**: 변수 x의 주소. **\*p**: p가 가리키는 곳의 값(역참조).
@@ -51,6 +52,7 @@ printf("%d", *(q+1) + *q);          // 30 + 20 = 50`,
     summary:
       "x++와 ++x의 차이, 대입식 안에서의 증감 연산자 계산, 연산자 우선순위와 묵시적/명시적 형변환을 예시로 정리한다.",
     keywords: ["증감 연산자", "전위", "후위", "x++", "++x", "연산자 우선순위", "형변환", "묵시적 형변환", "명시적 형변환", "C언어", "Java"],
+    relatedIds: ["c-pointer-array", "c-bit-operator", "java-traps", "python-traps"],
     body: `### 증감 연산자
 - **후위(x++)**: **현재 값 사용 후** 1 증가.
 - **전위(++x)**: **먼저 1 증가 후** 값 사용.
@@ -110,6 +112,7 @@ printf("%.1f %.1f %d", r, r2, c); // 3.0 3.5 3`,
     summary:
       "AND(&)·OR(|)·XOR(^)·NOT(~)·시프트(<<, >>)를 2진수로 직접 계산하는 예시와 XOR 교환 트릭을 정리한다.",
     keywords: ["비트 연산", "시프트", "AND", "OR", "XOR", "NOT", "왼쪽 시프트", "오른쪽 시프트", "2의 보수"],
+    relatedIds: ["c-pointer-array", "c-increment-operator", "ip-subnetting"],
     body: `### 비트 연산자 (비트 단위)
 - **a & b (AND)**: 둘 다 1이면 1.
 - **a | b (OR)**: 하나라도 1이면 1.
@@ -140,6 +143,7 @@ a >> 1 = 0101(2) = 5      (10 ÷ 2)`,
     summary:
       "Java의 문자열 비교(==와 equals), String 불변성, while 조건식에서 x-- > 0 같은 함정, static·상속·try-catch를 예시로 정리한다.",
     keywords: ["Java", "equals", "==", "String", "while", "x--", "상속", "static", "try-catch", "StringBuilder", "char"],
+    relatedIds: ["overloading-overriding", "python-traps", "python-string-slice", "solid-oop", "c-increment-operator"],
     body: `### 문자열 비교 — == vs equals()
 - **==**: **참조(주소)** 비교. 리터럴끼리 같은 객체를 공유하면 true지만 new String은 다른 객체 → false.
 - **equals()**: **값(내용)** 비교. 문자열 비교는 반드시 equals().
@@ -198,6 +202,7 @@ System.out.print(r);   // 'e'는 4개 → 4`,
     summary:
       "오버로딩(컴파일 시 다형성)과 오버라이딩(실행 시 다형성)의 차이, 추상 클래스·인터페이스, 접근 제어자를 정리한다.",
     keywords: ["오버로딩", "오버라이딩", "Overloading", "Overriding", "다형성", "추상 클래스", "인터페이스", "상속", "접근 제어자", "static"],
+    relatedIds: ["java-traps", "solid-oop", "gof-behavioral"],
     body: `### 오버로딩(Overloading) vs 오버라이딩(Overriding)
 - **오버로딩**: **같은 클래스** 안에서 **이름이 같고 매개변수의 개수/타입/순서가 다른** 메서드를 여러 개 정의.
   - 반환형은 오버로딩 구분 기준이 아니다(매개변수만으로 구분).
@@ -234,6 +239,7 @@ System.out.print(r);   // 'e'는 4개 → 4`,
     summary:
       "0부터 시작하는 인덱스, 음수 인덱스, [start:end:step] 슬라이싱, 문자열/리스트 주요 함수를 예시 출력과 함께 정리한다.",
     keywords: ["Python", "파이썬", "문자열", "슬라이싱", "리스트", "인덱스", "음수 인덱스", "step", "reverse", "split", "join"],
+    relatedIds: ["python-traps", "java-traps", "data-structures-overview"],
     body: `### 인덱스와 슬라이싱
 - 인덱스는 **0부터 시작**. **음수 인덱스**는 뒤에서부터(-1이 마지막).
 - **s[start:end:step]** — **start 이상, end 미만** (end는 포함하지 않음!).
@@ -282,6 +288,7 @@ c = a[:]       # 복사(새 리스트)`,
     summary:
       "Python의 /, //, **, % 연산, range 범위, 가변 객체 참조, is와 ==, 단락 평가, 들여쓰기 등 함정 포인트를 정리한다.",
     keywords: ["Python", "파이썬", "//", "**", "range", "is", "==", "mutable", "가변 객체", "f-string", "lambda", "indent"],
+    relatedIds: ["python-string-slice", "java-traps", "c-increment-operator"],
     body: `### 연산자 함정
 - **/**: 실수 나눗셈(7 / 2 = 3.5). **//**: 몫(7 // 2 = 3, **음수는 내림** → -7 // 2 = -4).
 - **%**: 나머지(7 % 2 = 1, Python은 내림 몫 기준이라 -7 % 2 = 1).
@@ -342,6 +349,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "5가지 스케줄링 기법의 특징(선점/비선점)과 HRN 우선순위 공식, 실제 작업 집합으로 평균 대기·반환시간을 계산한다.",
     keywords: ["프로세스 스케줄링", "FCFS", "SJF", "SRT", "RR", "HRN", "선점", "비선점", "시간 할당량", "대기시간", "반환시간", "우선순위"],
+    relatedIds: ["page-replacement", "deadlock", "memory-management", "concurrency-control", "unix-commands"],
     body: `### 스케줄링 기법
 - **FCFS(First Come First Served)**: 도착 순서대로. **비선점**. 긴 작업이 앞에 있으면 **호위 효과(Convoy)**.
 - **SJF(Shortest Job First)**: 실행시간이 **짧은** 작업 먼저. **비선점**. 평균 대기시간 최소(이론적)지만 **기아(Starvation)** 가능.
@@ -410,6 +418,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "FIFO, LRU, LFU, OPT, NUR, SCR의 원리와 참조열 1,2,3,4,1,2,5,1,2,3,4,5 (프레임 3개) 계산 예시를 정리한다.",
     keywords: ["페이지 교체", "FIFO", "LRU", "LFU", "OPT", "NUR", "SCR", "페이지 폴트", "Belady", "참조열", "가상기억장치"],
+    relatedIds: ["memory-management", "scheduling", "deadlock", "sorting"],
     body: `### 페이지 교체 알고리즘
 - **FIFO(First-In First-Out)**: **가장 먼저 들어온** 페이지를 교체. 구현 간단하지만 **Belady의 모순(프레임이 많아지는데 페이지 폴트가 늘어나는 현상)** 발생 가능.
 - **LRU(Least Recently Used)**: **가장 오래 사용되지 않은** 페이지 교체(최근 사용 시각 기준). 자주 쓰이는 성능 좋은 기법.
@@ -451,6 +460,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "교착상태의 필요충분조건 4가지(상호배제·점유와 대기·비선점·환형대기)와 예방/회피(은행원 알고리즘)/탐지/회복을 정리한다.",
     keywords: ["교착상태", "Deadlock", "상호배제", "점유와 대기", "비선점", "환형 대기", "은행원 알고리즘", "안전 상태", "자원 할당 그래프", "기아"],
+    relatedIds: ["scheduling", "concurrency-control", "page-replacement", "memory-management"],
     body: `### 교착상태의 4가지 필요충분조건
 1. **상호배제(Mutual Exclusion)**: 자원을 한 번에 하나의 프로세스만 사용.
 2. **점유와 대기(Hold and Wait)**: 자원을 보유한 채 다른 자원을 기다림.
@@ -489,6 +499,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "물리→데이터링크→네트워크→전송→세션→표현→응용 7계층의 이름, 데이터 단위, 대표 프로토콜과 장비를 표로 정리한다.",
     keywords: ["OSI 7계층", "물리 계층", "데이터링크", "네트워크 계층", "전송 계층", "세션 계층", "표현 계층", "응용 계층", "프로토콜", "라우터", "스위치", "게이트웨이"],
+    relatedIds: ["tcp-udp-protocols", "ip-subnetting", "network-topology-devices", "interface-eai-rest", "iot-network-newtech"],
     body: `### OSI 7계층 (하위 → 상위)
 1. **물리 계층(Physical)**: 전기·기계적 신호로 **비트** 전송. 장비: **리피터, 허브**, 케이블. 프로토콜: RS-232, V.35.
 2. **데이터링크 계층(Data Link)**: **프레임** 단위, 오류 검출·흐름 제어, MAC 주소. 장비: **브리지, 스위치, NIC**. 프로토콜: Ethernet, PPP, HDLC, MAC.
@@ -525,6 +536,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "IPv4 클래스(A/B/C), 사설 IP, 서브넷마스크와 CIDR 표기법으로 네트워크·브로드캐스트·호스트 수를 계산하는 방법과 IPv6를 정리한다.",
     keywords: ["IP 주소", "IPv4", "IPv6", "서브네팅", "서브넷마스크", "CIDR", "사설 IP", "클래스", "네트워크 주소", "브로드캐스트"],
+    relatedIds: ["osi-7-layer", "tcp-udp-protocols", "network-topology-devices", "c-bit-operator"],
     body: `### IPv4 주소
 - 32비트, 8비트(옥텟) 4개를 점으로 구분. 예) 192.168.1.10
 - **클래스 기반 주소**:
@@ -585,6 +597,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "TCP의 연결지향·신뢰성과 3-way/4-way 핸드셰이크, UDP의 비연결성, 응용 계층 프로토콜과 포트 번호를 정리한다.",
     keywords: ["TCP", "UDP", "3-way handshake", "4-way", "HTTP", "FTP", "SMTP", "DNS", "DHCP", "포트 번호", "ARP", "ICMP"],
+    relatedIds: ["osi-7-layer", "ip-subnetting", "security-attacks", "interface-eai-rest", "network-topology-devices"],
     body: `### TCP (Transmission Control Protocol)
 - **연결 지향(Connection-oriented)**, **신뢰성** 있는 전송(재전송·순서 보장), 흐름 제어·혼잡 제어.
 - **3-way 핸드셰이크(연결 설정)**: Client → **SYN** → Server → **SYN+ACK** → Client → **ACK** → Server.
@@ -621,6 +634,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "UNIX/Linux 필수 명령어(파일·디렉터리·프로세스·권한·검색·압축), chmod 권한 표기, fork/exec/wait, 파이프·리다이렉션을 정리한다.",
     keywords: ["UNIX", "Linux", "리눅스 명령어", "chmod", "fork", "exec", "ps", "kill", "grep", "find", "파이프", "리다이렉션", "crontab", "tar"],
+    relatedIds: ["memory-management", "scheduling", "security-solutions", "cloud-devops", "access-control"],
     body: `### 파일·디렉터리 명령어
 - **ls**(목록), **cd**(이동), **pwd**(현재 경로), **mkdir**(디렉터리 생성), **rmdir**(빈 디렉터리 삭제), **rm**(파일/디렉터리 삭제, -r 재귀).
 - **cp**(복사), **mv**(이동·이름 변경), **cat**(파일 내용 출력), **more/less**(페이지 단위), **head/tail**(앞/뒤 부분), **touch**(빈 파일 생성·타임스탬프 갱신).
@@ -664,6 +678,7 @@ print(total)      # 2+4+6+8+10 = 30`,
     summary:
       "First Fit/Best Fit/Worst Fit 배치 전략 계산, 내부·외부 단편화, 페이징과 세그먼테이션, 지역성·요구 페이징·스래싱을 정리한다.",
     keywords: ["메모리 관리", "가상기억장치", "배치 전략", "First Fit", "Best Fit", "Worst Fit", "단편화", "페이징", "세그먼테이션", "요구 페이징", "스래싱", "워킹셋", "지역성"],
+    relatedIds: ["page-replacement", "scheduling", "deadlock", "unix-commands", "c-pointer-array"],
     body: `### 메모리 배치 기법 (연속 할당)
 빈 기억공간에 프로그램(작업)을 적재할 때의 전략.
 - **First Fit(최초 적합)**: 위에서부터 탐색해 **처음 만나는 충분한 크기의 공간**에 배치.

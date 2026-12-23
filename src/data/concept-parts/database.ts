@@ -8,6 +8,7 @@ export const DATABASE_CONCEPTS: Concept[] = [
     summary:
       "DBMS의 정의·기능, 3단계 스키마(외부·개념·내부)와 논리적/물리적 데이터 독립성, 데이터 언어(DDL/DML/DCL)를 정리한다.",
     keywords: ["데이터베이스", "DBMS", "스키마", "외부 스키마", "개념 스키마", "내부 스키마", "데이터 독립성", "논리적 독립성", "물리적 독립성", "데이터 언어"],
+    relatedIds: ["er-diagram", "relational-keys", "db-design-distributed", "sql-classification"],
     body: `### 데이터베이스 & DBMS
 - **데이터베이스**: 여러 사람이 공유하고 통합 관리하는 데이터의 집합. **실시간 접근성, 계속적인 변화, 내용에 의한 참조, 동시 공유**.
 - **DBMS 필수 기능 3가지**: **정의(DDL) · 조작(DML) · 제어(DCL)**.
@@ -43,6 +44,7 @@ export const DATABASE_CONCEPTS: Concept[] = [
     summary:
       "데이터 모델의 3요소(구조·연산·제약), E-R 다이어그램 기호(개체·속성·관계), 카디널리티 1:1/1:N/M:N, 약한 개체·식별 관계를 정리한다.",
     keywords: ["E-R 다이어그램", "개체", "속성", "관계", "카디널리티", "차수", "약한 개체", "식별 관계", "데이터 모델", "다치 속성", "유도 속성"],
+    relatedIds: ["dbms-schema", "relational-keys", "normalization-1to3", "db-design-distributed", "uml-diagrams"],
     body: `### 데이터 모델의 3가지 요소
 - **구조(Structure)**: 데이터 구조·개념적 표현 — 개체, 속성, 관계.
 - **연산(Operation)**: 데이터 처리 방법 — 검색·갱신 연산.
@@ -85,6 +87,7 @@ export const DATABASE_CONCEPTS: Concept[] = [
     summary:
       "릴레이션 용어(튜플·속성·차수·카디널리티), 슈퍼키→후보키→기본키→대체키→외래키, 개체·참조·도메인 무결성을 정리한다.",
     keywords: ["릴레이션", "튜플", "속성", "차수", "카디널리티", "슈퍼키", "후보키", "기본키", "대체키", "외래키", "개체 무결성", "참조 무결성", "도메인 무결성"],
+    relatedIds: ["er-diagram", "normalization-1to3", "relational-algebra", "anomaly-fd", "dbms-schema"],
     body: `### 관계 데이터 모델 용어
 - **릴레이션(Relation)**: 데이터를 표 형태로 표현한 것. **릴레이션 스키마**(구조·속성 이름)와 **릴레이션 인스턴스**(실제 값들, 튜플의 집합).
 - **튜플(Tuple)**: 행. **속성(Attribute)**: 열. **도메인(Domain)**: 속성이 가질 수 있는 값의 범위.
@@ -126,6 +129,7 @@ export const DATABASE_CONCEPTS: Concept[] = [
     summary:
       "순수 관계 연산(σ 선택, π 프로젝트, ⋈ 조인, ÷ 디비전)과 일반 집합 연산(∪, ∩, −, ×), 조인 종류, 관계해석 기호를 예시와 함께 정리한다.",
     keywords: ["관계대수", "σ", "π", "⋈", "÷", "선택 연산", "프로젝트 연산", "조인", "디비전", "관계해석", "순수 관계 연산자", "일반 집합 연산자"],
+    relatedIds: ["sql-select-order", "sql-join", "relational-keys", "view-index"],
     body: `### 관계대수(Relational Algebra) — 절차적 언어
 "어떻게" 구하는지 연산 순서를 표현한다. **질의 결과는 릴레이션**이다.
 
@@ -180,6 +184,7 @@ R ÷ S 결과: { 김철수 }
     summary:
       "삽입·삭제·갱신 이상현상, 함수적 종속(부분·이행·다치 종속), 결정자·후보키와 정규화의 목적을 정리한다.",
     keywords: ["이상현상", "삽입 이상", "삭제 이상", "갱신 이상", "함수적 종속", "부분 함수 종속", "이행 함수 종속", "다치 종속", "결정자", "정규화"],
+    relatedIds: ["normalization-1to3", "normalization-bcnf-5nf", "relational-keys", "isolation-levels"],
     body: `### 이상현상(Anomaly)
 중복이 많은 비정규 릴레이션에서 데이터를 조작할 때 발생하는 부작용.
 - **삽입 이상(Insertion)**: 원하지 않는 데이터까지 함께 삽입해야 하거나, 삽입이 불가능(기본키 NULL).
@@ -217,6 +222,7 @@ R ÷ S 결과: { 김철수 }
     summary:
       "비정규형에서 1정규형·2정규형·3정규형으로 분해하는 과정을 실제 테이블 예시로 단계별로 따라간다.",
     keywords: ["정규화", "제1정규형", "제2정규형", "제3정규형", "1NF", "2NF", "3NF", "원자값", "부분 함수 종속", "이행 함수 종속"],
+    relatedIds: ["anomaly-fd", "normalization-bcnf-5nf", "relational-keys", "er-diagram"],
     body: `### 제1정규형(1NF) — 원자값
 릴레이션의 모든 속성이 **원자값**만 가져야 한다(반복 그룹·복합값 제거).
 ### 제2정규형(2NF) — 부분 함수 종속 제거
@@ -271,6 +277,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "BCNF(모든 결정자가 후보키), 4NF(다치 종속 제거), 5NF(조인 종속 제거)와 1NF~5NF 전체 비교표를 정리한다.",
     keywords: ["BCNF", "4NF", "5NF", "보이스 코드", "다치 종속", "조인 종속", "정규형 비교", "PJNF"],
+    relatedIds: ["normalization-1to3", "anomaly-fd", "relational-keys"],
     body: `### BCNF(Boyce-Codd Normal Form)
 - 3NF를 만족하면서, **모든 결정자(Determinant)가 후보키**인 정규형.
 - 3NF는 기본키가 아닌 속성이 기본키를 결정 못하게 하지만, **후보키 일부가 아닌 결정자**가 남을 수 있다 → BCNF에서 제거.
@@ -310,6 +317,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "트랜잭션의 정의와 ACID(원자성·일관성·고립성·지속성), COMMIT/ROLLBACK, 트랜잭션 상태 전이를 정리한다.",
     keywords: ["트랜잭션", "ACID", "원자성", "일관성", "고립성", "격리성", "지속성", "COMMIT", "ROLLBACK", "트랜잭션 상태", "회복"],
+    relatedIds: ["concurrency-control", "isolation-levels", "db-design-distributed", "sql-classification"],
     body: `**트랜잭션(Transaction)**: 데이터베이스의 **하나의 논리적 기능을 수행하기 위한 작업 단위**.
 
 ### ACID — 트랜잭션의 4가지 특성
@@ -346,6 +354,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "병행제어의 목적, 로킹(로킹 단위·2단계 로킹), 타임스탬프 순서, 다중 버전(MVCC), 낙관적 검증, 교착상태 해결을 정리한다.",
     keywords: ["병행제어", "로킹", "2단계 로킹", "타임스탬프", "다중 버전", "MVCC", "낙관적 병행제어", "교착상태", "로킹 단위", "직렬화"],
+    relatedIds: ["transaction-acid", "isolation-levels", "deadlock", "scheduling"],
     body: `### 병행제어(Concurrency Control)
 여러 트랜잭션이 동시에 수행될 때 데이터 일관성을 유지하고, **병행 수행의 이점(처리량↑, 응답시간↓)** 을 살리는 기법. 목적: **직렬화 가능성, 무결성 유지, 교착상태 방지, 회복**.
 
@@ -379,6 +388,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "READ UNCOMMITTED → READ COMMITTED → REPEATABLE READ → SERIALIZABLE와 Dirty Read·Non-repeatable Read·Phantom Read를 정리한다.",
     keywords: ["격리수준", "READ UNCOMMITTED", "READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE", "Dirty Read", "Non-repeatable Read", "Phantom Read", "이상현상"],
+    relatedIds: ["transaction-acid", "concurrency-control", "anomaly-fd"],
     body: `**격리수준(Isolation Level)** 은 트랜잭션 간 어느 정도까지 격리할지 정하는 수준. 수준이 높을수록 **일관성↑, 동시성↓**.
 
 ### 4단계 (낮음 → 높음)
@@ -412,6 +422,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "DDL(CREATE/ALTER/DROP/TRUNCATE), DML(SELECT/INSERT/UPDATE/DELETE), DCL(GRANT/REVOKE), TCL(COMMIT/ROLLBACK)과 DELETE·TRUNCATE·DROP 차이를 정리한다.",
     keywords: ["SQL", "DDL", "DML", "DCL", "TCL", "CREATE", "ALTER", "DROP", "TRUNCATE", "GRANT", "REVOKE", "COMMIT", "ROLLBACK", "DELETE"],
+    relatedIds: ["sql-select-order", "sql-join", "view-index", "transaction-acid", "dbms-schema"],
     body: `### DDL (Data Definition Language) — 데이터 정의어
 데이터베이스 **구조(스키마)를 정의·변경·삭제**.
 - **CREATE**: 생성(테이블·뷰·인덱스·사용자).
@@ -452,6 +463,7 @@ PK = (학번, 과목) → 이름·학과는 학번에만 종속(부분 종속) �
     summary:
       "SELECT 문의 절과 논리적 실행 순서(FROM→WHERE→GROUP BY→HAVING→SELECT→ORDER BY), 집계 함수, NULL, CASE, DISTINCT를 예시와 함께 정리한다.",
     keywords: ["SELECT", "실행 순서", "WHERE", "GROUP BY", "HAVING", "ORDER BY", "집계 함수", "COUNT", "SUM", "AVG", "NULL", "CASE", "DISTINCT"],
+    relatedIds: ["sql-classification", "sql-join", "relational-algebra", "view-index"],
     body: `### SELECT 문 구조
 SELECT [DISTINCT] 속성
 FROM 테이블
@@ -501,6 +513,7 @@ ORDER BY 평균 DESC;
     summary:
       "JOIN의 종류별 결과 행 수를 실제 두 테이블 예시로 비교하고, NATURAL JOIN·셀프 조인·Oracle (+) 표기를 정리한다.",
     keywords: ["JOIN", "INNER JOIN", "LEFT OUTER JOIN", "RIGHT OUTER JOIN", "FULL OUTER JOIN", "CROSS JOIN", "SELF JOIN", "NATURAL JOIN", "등가 조인"],
+    relatedIds: ["sql-select-order", "relational-algebra", "sql-classification"],
     body: `### JOIN 종류
 - **INNER JOIN**: 두 테이블의 **연결 조건을 만족하는 행만** 반환(= JOIN, WHERE 조인).
 - **LEFT OUTER JOIN**: **왼쪽 테이블의 모든 행** + 오른쪽이 없는 경우 NULL.
@@ -542,6 +555,7 @@ ORDER BY 평균 DESC;
     summary:
       "뷰의 개념·장단점·갱신 불가 조건, 인덱스의 종류(B트리·클러스터/비클러스터)·장단점, 트리거와 저장 프로시저를 정리한다.",
     keywords: ["뷰", "View", "인덱스", "Index", "B트리", "클러스터링 인덱스", "트리거", "저장 프로시저", "시스템 카탈로그"],
+    relatedIds: ["sql-select-order", "db-design-distributed", "sql-classification", "relational-algebra"],
     body: `### 뷰(View) — 가상 테이블
 - 하나 이상의 기본 테이블로부터 유도되는 **가상 릴레이션**. 정의만 저장하고 데이터는 저장하지 않음(논리적 데이터 독립성).
 - **장점**: 사용자의 **편의성**, **보안**(일부 속성/행만 노출), 논리적 독립성, 데이터 중복 감소.
@@ -581,6 +595,7 @@ ORDER BY 평균 DESC;
     summary:
       "요구조건 분석→개념→논리→물리 설계, 반정규화, 분산 데이터베이스의 투명성(위치·중복·분할·장애·병행), 로그 기반 회복(UNDO/REDO/검사점)을 정리한다.",
     keywords: ["데이터베이스 설계", "반정규화", "분산 데이터베이스", "투명성", "위치 투명성", "중복 투명성", "분할 투명성", "장애 투명성", "회복", "로그", "검사점", "그림자 페이지"],
+    relatedIds: ["dbms-schema", "er-diagram", "transaction-acid", "view-index", "structured-analysis"],
     body: `### 데이터베이스 설계 순서
 1. **요구조건 분석** — 사용자·시스템 요구 파악.
 2. **개념적 설계** — DBMS에 독립적인 정보 구조(개념 스키마). **E-R 다이어그램**.

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SetupNotice from "@/components/SetupNotice";
 import ExamRunner from "@/components/ExamRunner";
+import { CONCEPTS } from "@/data/concepts";
 import type { Exam, ExplanationLite, Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +13,42 @@ export default async function ExamPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string; q?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    q?: string;
+    from?: string;
+    concept?: string;
+  }>;
 }) {
   const supabase = await createClient();
   if (!supabase) return <SetupNotice />;
 
-  const [{ id }, { mode, q }] = await Promise.all([params, searchParams]);
+  const [{ id }, { mode, q, from, concept }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+
+  // ?from=frequent|concepts 로 진입하면 원래 보던 페이지로 돌아갈 수 있게 링크 복원
+  const backFrom = from === "frequent" || from === "concepts" ? from : null;
+  const requestedConcept =
+    typeof concept === "string" && /^[a-z0-9-]{1,64}$/i.test(concept)
+      ? concept
+      : null;
+  const conceptId =
+    requestedConcept && CONCEPTS.some((c) => c.id === requestedConcept)
+      ? requestedConcept
+      : null;
+  let backHref = "/";
+  let backLabel = "← 대시보드";
+  if (backFrom === "frequent") {
+    backHref = "/frequent";
+    backLabel = "← 자주 나오는 문제";
+  } else if (backFrom === "concepts") {
+    backHref = conceptId
+      ? `/concepts?open=${encodeURIComponent(conceptId)}`
+      : "/concepts";
+    backLabel = "← 개념 정리";
+  }
 
   // 인증 확인 + 회차/문항/해설/기존 학습 풀이 기록을 단 1번의 병렬 라운드트립(Promise.all)으로 실행
   // (RLS가 쿠키 기반 인증을 직접 검증하므로 비로그인 시 빈 결과 + redirect 처리됨)
@@ -45,7 +76,15 @@ export default async function ExamPage({
 
   const user = userRes.data.user;
   if (!user) {
-    redirect(`/login?next=${encodeURIComponent(`/exam/${id}`)}`);
+    const nextQuery = new URLSearchParams();
+    if (mode) nextQuery.set("mode", mode);
+    if (q) nextQuery.set("q", q);
+    if (backFrom) nextQuery.set("from", backFrom);
+    if (conceptId) nextQuery.set("concept", conceptId);
+    const qs = nextQuery.toString();
+    redirect(
+      `/login?next=${encodeURIComponent(`/exam/${id}${qs ? `?${qs}` : ""}`)}`
+    );
   }
 
   if (examRes.error || !examRes.data) notFound();
@@ -88,6 +127,8 @@ export default async function ExamPage({
       initialMode={mode === "mock" ? "mock" : "study"}
       initialStudyAnswers={initialStudyAnswers}
       initialQuestionNo={initialQuestionNo}
+      backHref={backHref}
+      backLabel={backLabel}
     />
   );
 }
