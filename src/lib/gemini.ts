@@ -1,7 +1,6 @@
-export const PREFERRED_GEMINI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-2.5-flash",
+const FALLBACK_GEMINI_MODELS = [
   "gemini-flash-latest",
+  "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
 ] as const;
 
@@ -20,6 +19,10 @@ interface ListModelsResponse {
   }>;
 }
 
+// 서버 인스턴스 내 1시간 캐시 (매 질문마다 ListModels 호출하지 않아 빠름)
+let cachedModels: { at: number; models: string[] } | null = null;
+const CACHE_TTL_MS = 60 * 60 * 1000;
+
 function isUsableTextModel(name: string): boolean {
   const lower = name.toLowerCase();
   return (
@@ -37,6 +40,10 @@ function isUsableTextModel(name: string): boolean {
 }
 
 async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
+  if (cachedModels && Date.now() - cachedModels.at < CACHE_TTL_MS) {
+    return cachedModels.models;
+  }
+
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
@@ -51,8 +58,8 @@ async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
       .map((m) => (m.name ?? "").replace(/^models\//, ""))
       .filter((n) => n && isUsableTextModel(n));
 
-    // flash 계열 우선, 최신 버전 이름 역순 정렬
-    return candidates.sort((a, b) => {
+    // 안정 flash 계열 우선 → flash-lite → 나머지(pro 등), 최신 버전 역순
+    const sorted = candidates.sort((a, b) => {
       const aFlash = a.includes("flash") ? 0 : 1;
       const bFlash = b.includes("flash") ? 0 : 1;
       if (aFlash !== bFlash) return aFlash - bFlash;
@@ -61,6 +68,11 @@ async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
       if (aLite !== bLite) return aLite - bLite;
       return b.localeCompare(a);
     });
+
+    if (sorted.length > 0) {
+      cachedModels = { at: Date.now(), models: sorted };
+    }
+    return sorted;
   } catch (err) {
     console.error("Gemini ListModels exception:", err);
     return [];
@@ -68,9 +80,8 @@ async function listAvailableFlashModels(apiKey: string): Promise<string[]> {
 }
 
 /**
- * Gemini 무료 모델들을 순서대로 시도합니다.
- * 고정 선호 모델이 503/429/404 등으로 실패하면 ListModels 로 실제 사용 가능한
- * 최신 모델을 조회해 자동으로 전환합니다.
+ * 실제 계정에 살아 있는 Gemini 무료 모델을 ListModels 로 먼저 조회(1시간 캐시)해
+ * 가장 빠른 최신 flash 모델부터 호출합니다.
  */
 export async function generateWithGeminiFallback(
   apiKey: string,
@@ -79,12 +90,18 @@ export async function generateWithGeminiFallback(
 ): Promise<GeminiResult> {
   const { temperature = 0.25, maxOutputTokens = 1536 } = options;
 
+  const discovered = await listAvailableFlashModels(apiKey);
+  const queue =
+    discovered.length > 0
+      ? discovered.slice(0, 6)
+      : [...FALLBACK_GEMINI_MODELS];
+
   const tried = new Set<string>();
   let lastStatus: number | undefined;
   let lastDetail = "";
 
-  async function tryModel(model: string): Promise<GeminiResult | null> {
-    if (!model || tried.has(model)) return null;
+  for (const model of queue) {
+    if (!model || tried.has(model)) continue;
     tried.add(model);
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -100,7 +117,6 @@ export async function generateWithGeminiFallback(
       });
 
       if (!res.ok) {
-        // 503/429/500 을 404 보다 우선 보존해서 사용자에게 진짜 원인을 보여 줌
         if (lastStatus === undefined || lastStatus === 404 || res.status !== 404) {
           lastStatus = res.status;
           lastDetail = await res.text().catch(() => "");
@@ -108,8 +124,12 @@ export async function generateWithGeminiFallback(
           await res.text().catch(() => "");
         }
         console.error(`Gemini ${model} error:`, res.status);
+        if (res.status === 404) {
+          // 목록이 오래됐을 수 있어 캐시 무효화
+          cachedModels = null;
+        }
         if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
-          return null;
+          continue;
         }
         return { ok: false, status: res.status, errorDetail: lastDetail };
       }
@@ -128,32 +148,15 @@ export async function generateWithGeminiFallback(
       if (!text) {
         lastStatus = 200;
         lastDetail = "empty response";
-        return null;
+        continue;
       }
 
       return { ok: true, text, model };
     } catch (err) {
       console.error(`Gemini ${model} exception:`, err);
       lastDetail = err instanceof Error ? err.message : String(err);
-      return null;
+      continue;
     }
-  }
-
-  // 1) 선호 모델 먼저 시도
-  for (const model of PREFERRED_GEMINI_MODELS) {
-    const result = await tryModel(model);
-    if (result) return result;
-  }
-
-  // 2) 실제 계정에 활성화된 최신 모델 목록 조회 후 최대 6개 추가 시도
-  const discovered = await listAvailableFlashModels(apiKey);
-  let extra = 0;
-  for (const model of discovered) {
-    if (tried.has(model)) continue;
-    const result = await tryModel(model);
-    if (result) return result;
-    extra += 1;
-    if (extra >= 6) break;
   }
 
   return { ok: false, status: lastStatus, errorDetail: lastDetail };
