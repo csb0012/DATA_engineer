@@ -23,6 +23,7 @@ interface ExamRunnerProps {
   explanations: Record<string, ExplanationLite>;
   userId: string;
   initialMode: Mode;
+  initialStudyAnswers?: Record<string, number>;
 }
 
 interface SubjectResult {
@@ -40,16 +41,28 @@ export default function ExamRunner({
   explanations,
   userId,
   initialMode,
+  initialStudyAnswers = {},
 }: ExamRunnerProps) {
   const total = questions.length;
   const totalTime = Math.max(1, exam.time_limit_minutes) * 60;
 
+  const initialIdx = useMemo(() => {
+    if (initialMode !== "study") return 0;
+    const firstUnanswered = questions.findIndex(
+      (q) => initialStudyAnswers[q.id] === undefined
+    );
+    return firstUnanswered === -1 ? 0 : firstUnanswered;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [currentIdx, setCurrentIdx] = useState(0);
+  const [currentIdx, setCurrentIdx] = useState(initialIdx);
   const [warning, setWarning] = useState<string | null>(null);
 
-  // 학습 모드: 문항별 선택 (답변 완료 = 잠금)
-  const [studyAnswers, setStudyAnswers] = useState<Record<string, number>>({});
+  // 학습 모드: 문항별 선택 (답변 완료 = 잠금, 새로고침 시 DB 최신 기록 복원)
+  const [studyAnswers, setStudyAnswers] = useState<Record<string, number>>(
+    initialStudyAnswers
+  );
 
   // 실전 모드
   const [mockAnswers, setMockAnswers] = useState<Record<string, number>>({});

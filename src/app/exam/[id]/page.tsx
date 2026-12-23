@@ -19,9 +19,9 @@ export default async function ExamPage({
 
   const [{ id }, { mode }] = await Promise.all([params, searchParams]);
 
-  // 인증 확인 + 회차/문항/해설 조회를 단 1번의 병렬 라운드트립(Promise.all)으로 실행
+  // 인증 확인 + 회차/문항/해설/기존 학습 풀이 기록을 단 1번의 병렬 라운드트립(Promise.all)으로 실행
   // (RLS가 쿠키 기반 인증을 직접 검증하므로 비로그인 시 빈 결과 + redirect 처리됨)
-  const [userRes, examRes, questionsRes, explanationsRes] = await Promise.all([
+  const [userRes, examRes, questionsRes, explanationsRes, attemptsRes] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("exams").select("*").eq("id", id).maybeSingle(),
     supabase
@@ -35,6 +35,12 @@ export default async function ExamPage({
       .from("explanations")
       .select("question_id, content, source, model, updated_at, questions!inner(exam_id)")
       .eq("questions.exam_id", id),
+    supabase
+      .from("attempts")
+      .select("question_id, selected_index, answered_at")
+      .eq("exam_id", id)
+      .eq("mode", "study")
+      .order("answered_at", { ascending: false }),
   ]);
 
   const user = userRes.data.user;
@@ -57,6 +63,15 @@ export default async function ExamPage({
     };
   }
 
+  // 문항별 가장 최근 학습 모드 선택 답안 복원
+  const initialStudyAnswers: Record<string, number> = {};
+  for (const row of attemptsRes.data ?? []) {
+    const r = row as { question_id: string; selected_index: number };
+    if (initialStudyAnswers[r.question_id] === undefined) {
+      initialStudyAnswers[r.question_id] = r.selected_index;
+    }
+  }
+
   return (
     <ExamRunner
       exam={exam}
@@ -64,6 +79,7 @@ export default async function ExamPage({
       explanations={explanations}
       userId={user.id}
       initialMode={mode === "mock" ? "mock" : "study"}
+      initialStudyAnswers={initialStudyAnswers}
     />
   );
 }
