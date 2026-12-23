@@ -12,6 +12,12 @@ import { standardShortLabel, subjectForQuestion } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { recordAttempt } from "@/lib/attempts";
+import {
+  WRONG_CONCEPT_BRIEFS,
+  conceptsForQuestion,
+  type WrongConceptBrief,
+} from "@/lib/wrong-concepts";
+import MarkdownLite from "./MarkdownLite";
 import QuestionCard from "./QuestionCard";
 
 export interface WrongItemInitial {
@@ -31,6 +37,74 @@ type StatusFilter = "all" | "open" | "resolved";
 
 function isResolved(item: WrongItemInitial): boolean {
   return item.manualResolved || item.latestCorrect === true;
+}
+
+const CONCEPT_TONE: Record<string, string> = {
+  "소프트웨어 설계": "bg-violet-50 text-violet-700",
+  "소프트웨어 개발": "bg-sky-50 text-sky-700",
+  "데이터베이스 구축": "bg-emerald-50 text-emerald-700",
+  "프로그래밍 언어 활용": "bg-amber-50 text-amber-700",
+  "정보시스템 구축 관리": "bg-rose-50 text-rose-700",
+};
+
+const PILL_LIMIT = 12;
+
+function ConceptMnemonic({ brief }: { brief: WrongConceptBrief }) {
+  if (!brief.mnemonic) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-amber-100 bg-amber-50 px-2.5 py-2">
+      <p className="text-[11px] font-bold text-amber-800">📌 암기 포인트</p>
+      <MarkdownLite
+        text={brief.mnemonic}
+        className="mt-0.5 !text-xs text-amber-900"
+      />
+    </div>
+  );
+}
+
+/** 문항별 '관련 개념' 토글 박스 — 정답·해설은 드러내지 않고 개념 요약만 보여준다. */
+function RelatedConceptBox({ ids }: { ids: string[] }) {
+  const briefs = ids
+    .map((id) => WRONG_CONCEPT_BRIEFS[id])
+    .filter((b): b is WrongConceptBrief => Boolean(b));
+  if (briefs.length === 0) return null;
+  return (
+    <div className="mt-3 min-w-0 space-y-2">
+      <p className="text-[11px] text-slate-500">
+        이 문항과 연결된 개념입니다. 개념을 먼저 보고 정답·해설은 가린 채 다시
+        풀어보세요.
+      </p>
+      {briefs.map((brief) => (
+        <div
+          key={brief.id}
+          className="min-w-0 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`chip ${
+                CONCEPT_TONE[brief.subject] ?? "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {brief.subject}
+            </span>
+            <span className="min-w-0 break-words text-sm font-bold text-slate-800">
+              {brief.title}
+            </span>
+          </div>
+          <p className="mt-1.5 break-words text-xs leading-relaxed text-slate-600">
+            {brief.summary}
+          </p>
+          <ConceptMnemonic brief={brief} />
+          <Link
+            href={`/concepts?open=${encodeURIComponent(brief.id)}`}
+            className="mt-2 inline-flex min-h-[34px] items-center rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+          >
+            개념 정리에서 자세히 보기 →
+          </Link>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function WrongNoteClient({
@@ -54,6 +128,11 @@ export default function WrongNoteClient({
   const [warning, setWarning] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const savingRef = useRef<Set<string>>(new Set());
+
+  // 자주 틀린 개념 필터 · 문항별 관련 개념 박스
+  const [conceptFilter, setConceptFilter] = useState<string | null>(null);
+  const [relatedOpen, setRelatedOpen] = useState<Record<string, boolean>>({});
+  const [showAllConcepts, setShowAllConcepts] = useState(false);
 
   // 복습 세션
   const [reviewMode, setReviewMode] = useState(false);
@@ -89,9 +168,63 @@ export default function WrongNoteClient({
         subjectForQuestion(it.question, it.examStandard) !== subjectFilter
       )
         return false;
+      if (
+        conceptFilter &&
+        !conceptsForQuestion(
+          it.question.exam_id,
+          it.question.question_no
+        ).includes(conceptFilter)
+      )
+        return false;
       return true;
     });
-  }, [items, statusFilter, standardFilter, subjectFilter]);
+  }, [items, statusFilter, standardFilter, subjectFilter, conceptFilter]);
+
+  // 자주 틀린 개념: 복습 필요(현재 틀린) 문항 기준, 없으면 전체 오답노트 기준
+  const conceptBaseItems = useMemo(() => {
+    const open = items.filter((it) => !isResolved(it));
+    return open.length > 0 ? open : items;
+  }, [items]);
+
+  const conceptCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const it of conceptBaseItems) {
+      for (const id of conceptsForQuestion(
+        it.question.exam_id,
+        it.question.question_no
+      )) {
+        map.set(id, (map.get(id) ?? 0) + 1);
+      }
+    }
+    const list: Array<{ brief: WrongConceptBrief; count: number }> = [];
+    for (const [id, count] of map.entries()) {
+      const brief = WRONG_CONCEPT_BRIEFS[id];
+      if (brief) list.push({ brief, count });
+    }
+    list.sort(
+      (a, b) =>
+        b.count - a.count || a.brief.title.localeCompare(b.brief.title, "ko")
+    );
+    return list;
+  }, [conceptBaseItems]);
+
+  const activeConcept = conceptFilter
+    ? WRONG_CONCEPT_BRIEFS[conceptFilter] ?? null
+    : null;
+  const activeConceptCount = conceptFilter
+    ? conceptCounts.find((c) => c.brief.id === conceptFilter)?.count ?? 0
+    : 0;
+
+  const visibleConcepts = useMemo(() => {
+    const base = showAllConcepts
+      ? conceptCounts
+      : conceptCounts.slice(0, PILL_LIMIT);
+    if (conceptFilter && !base.some((c) => c.brief.id === conceptFilter)) {
+      const brief = WRONG_CONCEPT_BRIEFS[conceptFilter];
+      if (brief) return [...base, { brief, count: activeConceptCount }];
+    }
+    return base;
+  }, [conceptCounts, showAllConcepts, conceptFilter, activeConceptCount]);
 
   async function toggleManualResolved(item: WrongItemInitial) {
     const qid = item.question.id;
@@ -229,6 +362,7 @@ export default function WrongNoteClient({
     setRevealed({});
     setReviewAnswers({});
     setReviewRevealed({});
+    setRelatedOpen({});
     setWarning(null);
   }
 
@@ -314,6 +448,11 @@ export default function WrongNoteClient({
     const answered = selected !== null;
     const reviewRevealedNow = reviewRevealed[item.question.id] === true;
     const reviewShowAnswer = answered || reviewRevealedNow;
+    const reviewRelatedIds = conceptsForQuestion(
+      item.question.exam_id,
+      item.question.question_no
+    );
+    const reviewRelatedOpen = relatedOpen[item.question.id] === true;
 
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:py-8">
@@ -358,23 +497,48 @@ export default function WrongNoteClient({
         />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => toggleReviewReveal(item.question.id)}
-            className="btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs"
-          >
-            {answered
-              ? "↺ 다시 가리기 · 다시 풀기"
-              : reviewRevealedNow
-                ? "🙈 다시 가리기"
-                : "👁 정답·해설 보기"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => toggleReviewReveal(item.question.id)}
+              className="btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs"
+            >
+              {answered
+                ? "↺ 다시 가리기 · 다시 풀기"
+                : reviewRevealedNow
+                  ? "🙈 다시 가리기"
+                  : "👁 정답·해설 보기"}
+            </button>
+            {reviewRelatedIds.length > 0 ? (
+              <button
+                type="button"
+                aria-expanded={reviewRelatedOpen}
+                onClick={() =>
+                  setRelatedOpen((prev) => ({
+                    ...prev,
+                    [item.question.id]: !prev[item.question.id],
+                  }))
+                }
+                className={`btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs ${
+                  reviewRelatedOpen
+                    ? "!border-indigo-300 !bg-indigo-50 !text-indigo-700"
+                    : ""
+                }`}
+              >
+                📘 관련 개념{reviewRelatedOpen ? " 접기" : ""}
+              </button>
+            ) : null}
+          </div>
           {!answered ? (
             <span className="text-[11px] text-slate-500">
               보기를 선택해 다시 풀면 정답·해설이 바로 표시됩니다.
             </span>
           ) : null}
         </div>
+
+        {reviewRelatedOpen && reviewRelatedIds.length > 0 ? (
+          <RelatedConceptBox ids={reviewRelatedIds} />
+        ) : null}
 
         {answered ? (
           <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-xs text-indigo-800">
@@ -464,6 +628,117 @@ export default function WrongNoteClient({
         </div>
       ) : (
         <>
+          {/* 자주 틀린 개념 요약 */}
+          {conceptCounts.length > 0 ? (
+            <section className="mb-4 min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-3 sm:p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-slate-800">
+                    🎯 자주 틀린 개념
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                    {conceptBaseItems.length === openCount
+                      ? `복습 필요 ${conceptBaseItems.length}문항`
+                      : `오답노트 ${conceptBaseItems.length}문항`}
+                    을 개념별로 묶었습니다. 개념을 누르면 해당 문항만 모아 보고,
+                    다시 누르면 필터가 풀립니다.
+                  </p>
+                </div>
+                {conceptFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => setConceptFilter(null)}
+                    className="shrink-0 text-xs font-semibold text-indigo-600 underline"
+                  >
+                    개념 필터 해제
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {visibleConcepts.map(({ brief, count }) => {
+                  const active = conceptFilter === brief.id;
+                  return (
+                    <button
+                      key={brief.id}
+                      type="button"
+                      aria-pressed={active}
+                      title={brief.title}
+                      onClick={() =>
+                        setConceptFilter(active ? null : brief.id)
+                      }
+                      className={`inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "border-indigo-500 bg-indigo-600 text-white shadow-sm"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
+                      }`}
+                    >
+                      <span className="min-w-0 break-words">
+                        {brief.label}
+                      </span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          active
+                            ? "bg-white/25 text-white"
+                            : "bg-indigo-50 text-indigo-700"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {conceptCounts.length > PILL_LIMIT ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllConcepts((v) => !v)}
+                  className="mt-2 text-[11px] font-semibold text-indigo-600 underline"
+                >
+                  {showAllConcepts
+                    ? "접기"
+                    : `개념 ${conceptCounts.length - PILL_LIMIT}개 더 보기`}
+                </button>
+              ) : null}
+
+              {activeConcept ? (
+                <div className="mt-3 min-w-0 rounded-xl border border-indigo-200 bg-white p-3.5 shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`chip ${
+                        CONCEPT_TONE[activeConcept.subject] ??
+                        "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {activeConcept.subject}
+                    </span>
+                    <h3 className="min-w-0 break-words text-sm font-bold text-slate-900">
+                      {activeConcept.title}
+                    </h3>
+                    <span className="chip bg-indigo-50 text-indigo-700">
+                      {activeConceptCount}문항
+                    </span>
+                  </div>
+                  <p className="mt-2 break-words text-xs leading-relaxed text-slate-600">
+                    {activeConcept.summary}
+                  </p>
+                  <ConceptMnemonic brief={activeConcept} />
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/concepts?open=${encodeURIComponent(activeConcept.id)}`}
+                      className="inline-flex min-h-[36px] items-center rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                    >
+                      개념 정리에서 자세히 보기 →
+                    </Link>
+                    <span className="text-[11px] text-slate-400">
+                      문항별 정답·해설은 가려진 상태로 유지됩니다.
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
           {/* 상태 필터 */}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {(
@@ -534,6 +809,11 @@ export default function WrongNoteClient({
                 const selected = expandedAnswers[q.id] ?? null;
                 const revealedNow = revealed[q.id] === true;
                 const showAnswer = selected !== null || revealedNow;
+                const relatedIds = conceptsForQuestion(
+                  q.exam_id,
+                  q.question_no
+                );
+                const relatedNow = relatedOpen[q.id] === true;
 
                 return (
                   <article key={q.id} className="card overflow-hidden">
@@ -623,7 +903,7 @@ export default function WrongNoteClient({
                           }
                           className="rounded-xl border border-slate-200 bg-white p-4"
                         />
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => toggleListReveal(q.id)}
@@ -635,12 +915,34 @@ export default function WrongNoteClient({
                                 ? "🙈 다시 가리기"
                                 : "👁 정답·해설 보기"}
                           </button>
+                          {relatedIds.length > 0 ? (
+                            <button
+                              type="button"
+                              aria-expanded={relatedNow}
+                              onClick={() =>
+                                setRelatedOpen((prev) => ({
+                                  ...prev,
+                                  [q.id]: !prev[q.id],
+                                }))
+                              }
+                              className={`btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs ${
+                                relatedNow
+                                  ? "!border-indigo-300 !bg-indigo-50 !text-indigo-700"
+                                  : ""
+                              }`}
+                            >
+                              📘 관련 개념{relatedNow ? " 접기" : ""}
+                            </button>
+                          ) : null}
                           {selected === null ? (
                             <span className="text-[11px] text-slate-500">
                               보기를 선택해 다시 풀면 정오답과 해설이 바로 표시됩니다.
                             </span>
                           ) : null}
                         </div>
+                        {relatedNow && relatedIds.length > 0 ? (
+                          <RelatedConceptBox ids={relatedIds} />
+                        ) : null}
                       </div>
                     ) : null}
                   </article>
