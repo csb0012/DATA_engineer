@@ -2,11 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SetupNotice from "@/components/SetupNotice";
-import { formatDateTime, percent } from "@/lib/format";
+import DashboardExamsClient from "@/components/DashboardExamsClient";
+import { percent } from "@/lib/format";
 import {
   SUBJECTS_LEGACY,
   standardLabel,
-  standardShortLabel,
   subjectForQuestion,
   type Exam,
   type Question,
@@ -438,126 +438,48 @@ export default async function HomePage({
             </section>
           ) : null}
 
-          {/* 회차 목록 */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
-                회차 목록{" "}
-                <span className="text-sm font-medium text-slate-400">
-                  {examCards.length}개
-                </span>
-              </h2>
-              {stdFilter !== "all" ? (
-                <Link
-                  href="/"
-                  className="text-xs font-semibold text-indigo-600 underline"
-                >
-                  전체 기준 보기
-                </Link>
-              ) : null}
-            </div>
-
-            {examCards.length === 0 ? (
+          {/* 회차 목록 (카드 / 리스트 보기 전환) */}
+          {examCards.length === 0 ? (
+            <section>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900">회차 목록</h2>
+                {stdFilter !== "all" ? (
+                  <Link
+                    href="/"
+                    className="text-xs font-semibold text-indigo-600 underline"
+                  >
+                    전체 기준 보기
+                  </Link>
+                ) : null}
+              </div>
               <div className="card p-6 text-center text-sm text-slate-500">
                 이 기준에 해당하는 회차가 없습니다.{" "}
                 <Link href="/" className="font-semibold text-indigo-600 underline">
                   전체 보기
                 </Link>
               </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {examCards.map(({ exam, total, attemptedCount: att, accuracy: acc, lastAt }) => {
-                  const examProgress = percent(att, total);
-                  return (
-                    <article key={exam.id} className="card flex flex-col p-4 sm:p-5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`chip ${
-                            exam.standard === "2027"
-                              ? "bg-cyan-50 text-cyan-700"
-                              : "bg-violet-50 text-violet-700"
-                          }`}
-                        >
-                          {standardShortLabel(exam.standard)}
-                        </span>
-                        <span className="chip bg-slate-100 text-slate-600">
-                          {standardLabel(exam.standard)}
-                        </span>
-                        {exam.is_sample ? (
-                          <span className="chip bg-amber-50 text-amber-700">
-                            샘플
-                          </span>
-                        ) : null}
-                        {exam.year ? (
-                          <span className="text-xs text-slate-400">
-                            {exam.year}년
-                            {exam.round && exam.round > 0
-                              ? ` ${exam.round}회`
-                              : ""}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <h3 className="mt-2 text-base font-bold text-slate-900">
-                        {exam.title}
-                      </h3>
-                      {exam.description ? (
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">
-                          {exam.description}
-                        </p>
-                      ) : null}
-
-                      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                        <span>문항 {total}개</span>
-                        <span>제한시간 {exam.time_limit_minutes}분</span>
-                      </div>
-
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500">
-                            진행 {att}/{total} ({examProgress}%)
-                          </span>
-                          <span className="font-semibold text-slate-600">
-                            정답률 {att === 0 ? "-" : `${acc}%`}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-indigo-500"
-                            style={{ width: `${Math.min(100, examProgress)}%` }}
-                          />
-                        </div>
-                        {lastAt ? (
-                          <p className="mt-1.5 text-[11px] text-slate-400">
-                            최근 풀이 {formatDateTime(lastAt)}
-                          </p>
-                        ) : (
-                          <p className="mt-1.5 text-[11px] text-slate-400">
-                            아직 풀지 않았습니다
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex gap-2">
-                        <Link
-                          href={`/exam/${encodeURIComponent(exam.id)}?mode=study`}
-                          className="btn-primary flex-1"
-                        >
-                          학습 모드
-                        </Link>
-                        <Link
-                          href={`/exam/${encodeURIComponent(exam.id)}?mode=mock`}
-                          className="btn-secondary flex-1"
-                        >
-                          실전 모드
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+            </section>
+          ) : (
+            <DashboardExamsClient
+              showResetLink={stdFilter !== "all"}
+              cards={examCards.map(
+                ({ exam, total, attemptedCount: att, accuracy: acc, lastAt }) => ({
+                  id: exam.id,
+                  title: exam.title,
+                  description: exam.description,
+                  standard: exam.standard,
+                  year: exam.year,
+                  round: exam.round,
+                  timeLimitMinutes: exam.time_limit_minutes,
+                  isSample: exam.is_sample,
+                  total,
+                  attemptedCount: att,
+                  accuracy: acc,
+                  lastAt,
+                })
+              )}
+            />
+          )}
 
           <p className="pb-4 text-center text-[11px] leading-relaxed text-slate-400">
             해설은 한 번 생성/저장되면 DB에 영구 보관되어 다음부터는 누구나 0원으로

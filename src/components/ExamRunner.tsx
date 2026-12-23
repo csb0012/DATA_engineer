@@ -24,6 +24,7 @@ interface ExamRunnerProps {
   userId: string;
   initialMode: Mode;
   initialStudyAnswers?: Record<string, number>;
+  initialQuestionNo?: number;
 }
 
 interface SubjectResult {
@@ -42,11 +43,19 @@ export default function ExamRunner({
   userId,
   initialMode,
   initialStudyAnswers = {},
+  initialQuestionNo,
 }: ExamRunnerProps) {
   const total = questions.length;
   const totalTime = Math.max(1, exam.time_limit_minutes) * 60;
 
   const initialIdx = useMemo(() => {
+    // ?q=문항번호 로 진입하면 그 문항으로 바로 이동 (유사 문제 뱃지 링크)
+    if (initialQuestionNo !== undefined) {
+      const target = questions.findIndex(
+        (q) => q.question_no === initialQuestionNo
+      );
+      if (target !== -1) return target;
+    }
     if (initialMode !== "study") return 0;
     const firstUnanswered = questions.findIndex(
       (q) => initialStudyAnswers[q.id] === undefined

@@ -125,5 +125,11 @@ export default function MarkdownLite({
   }
   flushLists();
 
-  return <div className={`text-[15px] text-slate-700 ${className}`}>{blocks}</div>;
+  return (
+    <div
+      className={`min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-[15px] text-slate-700 ${className}`}
+    >
+      {blocks}
+    </div>
+  );
 }

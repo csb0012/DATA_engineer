@@ -80,7 +80,7 @@ export default function CodeBlock({
 }) {
   return (
     <div
-      className={`my-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-inner ${className}`}
+      className={`my-3 min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-inner ${className}`}
     >
       <div className="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900/80 px-3 py-1.5">
         <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
@@ -88,7 +88,7 @@ export default function CodeBlock({
         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
         <span className="ml-1.5 font-mono text-[11px] text-slate-400">code</span>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-slate-100 sm:text-sm">
+      <pre className="max-w-full overflow-x-auto p-4 font-mono text-[13px] leading-6 text-slate-100 sm:text-sm">
         <code>{highlight(code)}</code>
       </pre>
     </div>

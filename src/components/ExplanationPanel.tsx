@@ -515,7 +515,9 @@ export default function ExplanationPanel({
                       {msg.role === "assistant" ? (
                         <MarkdownLite text={msg.content} />
                       ) : (
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
+                        <p className="break-words whitespace-pre-wrap">
+                          {msg.content}
+                        </p>
                       )}
                     </div>
                   ))}
@@ -526,7 +528,9 @@ export default function ExplanationPanel({
                 <div className="space-y-2" aria-live="polite">
                   <div className="ml-6 rounded-lg bg-indigo-50 px-3 py-2 text-xs leading-relaxed text-indigo-900">
                     <div className="mb-1 font-bold text-slate-500">내 질문</div>
-                    <p className="whitespace-pre-wrap">{pendingQuestion}</p>
+                    <p className="break-words whitespace-pre-wrap">
+                      {pendingQuestion}
+                    </p>
                   </div>
                   <div className="mr-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
                     <span className="inline-flex gap-0.5" aria-hidden="true">

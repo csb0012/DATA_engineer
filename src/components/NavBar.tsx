@@ -6,9 +6,11 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const LINKS = [
-  { href: "/", label: "대시보드", icon: "🏠" },
-  { href: "/wrong", label: "오답노트", icon: "📕" },
-  { href: "/import", label: "데이터 임포트", icon: "📥" },
+  { href: "/", label: "대시보드" },
+  { href: "/wrong", label: "오답노트" },
+  { href: "/concepts", label: "개념 정리" },
+  { href: "/frequent", label: "자주 나오는 문제" },
+  { href: "/import", label: "데이터 임포트" },
 ];
 
 export default function NavBar({ userEmail }: { userEmail: string | null }) {
@@ -27,10 +29,9 @@ export default function NavBar({ userEmail }: { userEmail: string | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-40 w-full max-w-full border-b border-slate-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-1 px-3 sm:gap-2 sm:px-4">
-        <Link href="/" className="flex shrink-0 items-center gap-1.5">
-          <span className="text-lg">📚</span>
+        <Link href="/" className="flex shrink-0 items-center">
           <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
             정처기 필기 연습
           </span>
@@ -38,7 +39,7 @@ export default function NavBar({ userEmail }: { userEmail: string | null }) {
 
         <nav
           aria-label="주요 메뉴"
-          className="flex min-w-0 flex-1 items-center justify-around gap-0.5 overflow-x-auto sm:justify-center sm:gap-1"
+          className="flex min-w-0 max-w-full flex-1 items-center justify-around gap-0.5 overflow-x-auto overscroll-x-contain sm:justify-center sm:gap-1"
         >
           {LINKS.map((link) => {
             const active =
@@ -55,7 +56,6 @@ export default function NavBar({ userEmail }: { userEmail: string | null }) {
                     : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                <span aria-hidden>{link.icon}</span>
                 <span>{link.label}</span>
               </Link>
             );

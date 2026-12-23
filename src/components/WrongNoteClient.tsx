@@ -49,6 +49,8 @@ export default function WrongNoteClient({
   const [expandedAnswers, setExpandedAnswers] = useState<
     Record<string, number>
   >({});
+  // 해설·정답은 기본 숨김 — 보기를 다시 고르거나 '정답·해설 보기'를 눌러야 표시
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [warning, setWarning] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const savingRef = useRef<Set<string>>(new Set());
@@ -58,6 +60,7 @@ export default function WrongNoteClient({
   const [reviewQueue, setReviewQueue] = useState<WrongItemInitial[]>([]);
   const [reviewPos, setReviewPos] = useState(0);
   const [reviewAnswers, setReviewAnswers] = useState<Record<string, number>>({});
+  const [reviewRevealed, setReviewRevealed] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setItems(initialItems);
@@ -188,8 +191,52 @@ export default function WrongNoteClient({
     setReviewQueue(target);
     setReviewPos(0);
     setReviewAnswers({});
+    setReviewRevealed({});
     setReviewMode(true);
   }
+
+  // 목록 카드에서 정답·해설 보기 ↔ 다시 가리기(또는 답한 문항은 다시 풀기 상태로)
+  function toggleListReveal(qid: string) {
+    if (expandedAnswers[qid] !== undefined) {
+      setExpandedAnswers((prev) => {
+        const next = { ...prev };
+        delete next[qid];
+        return next;
+      });
+      setRevealed((prev) => ({ ...prev, [qid]: false }));
+      return;
+    }
+    setRevealed((prev) => ({ ...prev, [qid]: !prev[qid] }));
+  }
+
+  // 복습 세션에서 정답·해설 보기 ↔ 다시 가리기(답한 문항은 다시 풀기 상태로)
+  function toggleReviewReveal(qid: string) {
+    if (reviewAnswers[qid] !== undefined) {
+      setReviewAnswers((prev) => {
+        const next = { ...prev };
+        delete next[qid];
+        return next;
+      });
+      setReviewRevealed((prev) => ({ ...prev, [qid]: false }));
+      return;
+    }
+    setReviewRevealed((prev) => ({ ...prev, [qid]: !prev[qid] }));
+  }
+
+  // 모든 문항의 선택·해설을 가리고 처음부터 다시 풀 수 있게 초기화
+  function resetRetryState() {
+    setExpandedAnswers({});
+    setRevealed({});
+    setReviewAnswers({});
+    setReviewRevealed({});
+    setWarning(null);
+  }
+
+  const hasRetryState =
+    Object.keys(expandedAnswers).length > 0 ||
+    Object.values(revealed).some(Boolean) ||
+    Object.keys(reviewAnswers).length > 0 ||
+    Object.values(reviewRevealed).some(Boolean);
 
   async function handleReviewSelect(item: WrongItemInitial, index: number) {
     const qid = item.question.id;
@@ -265,6 +312,8 @@ export default function WrongNoteClient({
 
     const selected = reviewAnswers[item.question.id] ?? null;
     const answered = selected !== null;
+    const reviewRevealedNow = reviewRevealed[item.question.id] === true;
+    const reviewShowAnswer = answered || reviewRevealedNow;
 
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:py-8">
@@ -302,10 +351,30 @@ export default function WrongNoteClient({
           subjectLabel={subjectForQuestion(item.question, item.examStandard)}
           explanation={item.explanation}
           selectedIndex={selected}
-          showResult={answered}
+          showResult={reviewShowAnswer}
+          showExplanation={reviewShowAnswer}
           locked={answered}
           onSelect={(idx) => void handleReviewSelect(item, idx)}
         />
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => toggleReviewReveal(item.question.id)}
+            className="btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs"
+          >
+            {answered
+              ? "↺ 다시 가리기 · 다시 풀기"
+              : reviewRevealedNow
+                ? "🙈 다시 가리기"
+                : "👁 정답·해설 보기"}
+          </button>
+          {!answered ? (
+            <span className="text-[11px] text-slate-500">
+              보기를 선택해 다시 풀면 정답·해설이 바로 표시됩니다.
+            </span>
+          ) : null}
+        </div>
 
         {answered ? (
           <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-xs text-indigo-800">
@@ -353,14 +422,25 @@ export default function WrongNoteClient({
             내가 틀린 문제를 모아 다시 풀고, 해결 상태를 관리합니다.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={startReview}
-          disabled={openCount === 0}
-          className="btn-primary"
-        >
-          🔁 복습 필요 {openCount}문항 다시 풀기
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {hasRetryState ? (
+            <button
+              type="button"
+              onClick={resetRetryState}
+              className="btn-secondary !min-h-[40px] !px-3 !py-1.5 text-xs"
+            >
+              🙈 전체 가리기 · 다시 풀기 초기화
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={startReview}
+            disabled={openCount === 0}
+            className="btn-primary"
+          >
+            🔁 복습 필요 {openCount}문항 다시 풀기
+          </button>
+        </div>
       </div>
 
       {warning ? (
@@ -452,6 +532,8 @@ export default function WrongNoteClient({
                 const expanded = expandedId === q.id;
                 const subject = subjectForQuestion(q, item.examStandard);
                 const selected = expandedAnswers[q.id] ?? null;
+                const revealedNow = revealed[q.id] === true;
+                const showAnswer = selected !== null || revealedNow;
 
                 return (
                   <article key={q.id} className="card overflow-hidden">
@@ -501,7 +583,7 @@ export default function WrongNoteClient({
                           }
                           className="btn-secondary"
                         >
-                          {expanded ? "접기" : "다시 보기 · 해설"}
+                          {expanded ? "접기" : "다시 풀기 · 해설"}
                         </button>
                         <button
                           type="button"
@@ -523,8 +605,9 @@ export default function WrongNoteClient({
                     {expanded ? (
                       <div className="border-t border-slate-100 bg-slate-50/70 p-4">
                         <p className="mb-3 text-xs text-slate-500">
-                          선택하면 복습 기록이 저장됩니다. 해설은 바로 아래에서
-                          확인할 수 있어요.
+                          정답·해설은 기본으로 가려져 있습니다. 보기를 선택해 다시
+                          풀면 정오답과 해설이 바로 표시되고, 해설만 먼저 보려면
+                          &lsquo;정답·해설 보기&rsquo;를 누르세요.
                         </p>
                         <QuestionCard
                           question={q}
@@ -532,14 +615,32 @@ export default function WrongNoteClient({
                           subjectLabel={subject}
                           explanation={item.explanation}
                           selectedIndex={selected}
-                          showResult={selected !== null}
-                          showExplanation
+                          showResult={showAnswer}
+                          showExplanation={showAnswer}
                           locked={selected !== null}
                           onSelect={(idx) =>
                             void handleExpandedSelect(item, idx)
                           }
                           className="rounded-xl border border-slate-200 bg-white p-4"
                         />
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleListReveal(q.id)}
+                            className="btn-secondary !min-h-[40px] !px-3.5 !py-2 text-xs"
+                          >
+                            {selected !== null
+                              ? "↺ 다시 가리기 · 다시 풀기"
+                              : revealedNow
+                                ? "🙈 다시 가리기"
+                                : "👁 정답·해설 보기"}
+                          </button>
+                          {selected === null ? (
+                            <span className="text-[11px] text-slate-500">
+                              보기를 선택해 다시 풀면 정오답과 해설이 바로 표시됩니다.
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     ) : null}
                   </article>

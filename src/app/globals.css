@@ -9,10 +9,16 @@
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
   text-rendering: optimizeLegibility;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -50,6 +56,7 @@ body {
   }
 
   .input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
+    /* 16px: iOS Safari에서 입력창 포커스 시 자동 확대(화면 흔들림)를 방지 */
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
   }
 }

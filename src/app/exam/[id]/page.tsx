@@ -12,12 +12,12 @@ export default async function ExamPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; q?: string }>;
 }) {
   const supabase = await createClient();
   if (!supabase) return <SetupNotice />;
 
-  const [{ id }, { mode }] = await Promise.all([params, searchParams]);
+  const [{ id }, { mode, q }] = await Promise.all([params, searchParams]);
 
   // 인증 확인 + 회차/문항/해설/기존 학습 풀이 기록을 단 1번의 병렬 라운드트립(Promise.all)으로 실행
   // (RLS가 쿠키 기반 인증을 직접 검증하므로 비로그인 시 빈 결과 + redirect 처리됨)
@@ -72,6 +72,13 @@ export default async function ExamPage({
     }
   }
 
+  // ?q=문항번호 로 특정 문항(예: 유사 문제 묶음의 회차·문항 뱃지)으로 바로 이동
+  const qNo = q !== undefined ? Number(q) : NaN;
+  const initialQuestionNo =
+    Number.isInteger(qNo) && questions.some((item) => item.question_no === qNo)
+      ? qNo
+      : undefined;
+
   return (
     <ExamRunner
       exam={exam}
@@ -80,6 +87,7 @@ export default async function ExamPage({
       userId={user.id}
       initialMode={mode === "mock" ? "mock" : "study"}
       initialStudyAnswers={initialStudyAnswers}
+      initialQuestionNo={initialQuestionNo}
     />
   );
 }

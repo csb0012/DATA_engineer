@@ -35,7 +35,9 @@ export default function QuestionCard({
   const revealExplanation = showExplanation ?? showResult;
 
   return (
-    <div className={className ?? "card p-4 sm:p-6"}>
+    <div
+      className={`min-w-0 max-w-full ${className ?? "card p-4 sm:p-6"}`}
+    >
       <QuestionView
         question={question}
         numberLabel={numberLabel}
