@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildExplanationPrompt } from "@/lib/prompt";
+import { generateWithGeminiFallback } from "@/lib/gemini";
 import type { Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-
-const GEMINI_MODEL = "gemini-3.8-flash";
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 interface GenerateBody {
   questionId?: string;
@@ -102,87 +100,47 @@ export async function POST(request: Request) {
     });
   }
 
-  // ── 4) Gemini 무료 티어 호출 (1회) ──────────────────────
-  try {
-    const res = await fetch(
-      `${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 2048,
-          },
-        }),
-        cache: "no-store",
-      }
-    );
+  // ── 4) Gemini 무료 티어 폴백 호출 (1회) ──────────────────
+  const result = await generateWithGeminiFallback(apiKey, prompt, {
+    temperature: 0.2,
+    maxOutputTokens: 2048,
+  });
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error("Gemini generateContent error:", res.status, detail.slice(0, 500));
-      return NextResponse.json({
-        needsManual: true,
-        prompt,
-        reason: `Gemini 호출에 실패했습니다(HTTP ${res.status}). 잠시 후 다시 시도하거나, 아래 프롬프트를 복사해 직접 저장하세요.`,
-      });
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-
-    const content = (data.candidates?.[0]?.content?.parts ?? [])
-      .map((p) => p.text ?? "")
-      .join("")
-      .trim();
-
-    if (!content) {
-      return NextResponse.json({
-        needsManual: true,
-        prompt,
-        reason:
-          "Gemini가 빈 응답을 반환했습니다. 아래 프롬프트를 복사해 직접 저장하세요.",
-      });
-    }
-
-    // ── 5) explanations 테이블에 영구 저장 ─────────────────
-    const { error: upsertError } = await supabase
-      .from("explanations")
-      .upsert(
-        {
-          question_id: questionId,
-          content,
-          source: "ai",
-          model: GEMINI_MODEL,
-          updated_by: user.id,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "question_id" }
-      );
-
-    if (upsertError) {
-      console.error("Explanation upsert error:", upsertError.message);
-    }
-
-    return NextResponse.json({
-      cached: false,
-      content,
-      source: "ai",
-      model: GEMINI_MODEL,
-      saved: !upsertError,
-    });
-  } catch (error) {
-    console.error("Gemini generateContent exception:", error);
+  if (!result.ok || !result.text) {
     return NextResponse.json({
       needsManual: true,
       prompt,
-      reason:
-        "Gemini 호출 중 오류가 발생했습니다. 아래 프롬프트를 복사해 직접 저장하세요.",
+      reason: `Gemini 호출에 실패했습니다(HTTP ${result.status ?? "오류"}). 잠시 후 다시 시도하거나, 아래 프롬프트를 복사해 직접 저장하세요.`,
     });
   }
+
+  const content = result.text;
+  const usedModel = result.model ?? "gemini";
+
+  // ── 5) explanations 테이블에 영구 저장 ─────────────────
+  const { error: upsertError } = await supabase
+    .from("explanations")
+    .upsert(
+      {
+        question_id: questionId,
+        content,
+        source: "ai",
+        model: usedModel,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "question_id" }
+    );
+
+  if (upsertError) {
+    console.error("Explanation upsert error:", upsertError.message);
+  }
+
+  return NextResponse.json({
+    cached: false,
+    content,
+    source: "ai",
+    model: usedModel,
+    saved: !upsertError,
+  });
 }

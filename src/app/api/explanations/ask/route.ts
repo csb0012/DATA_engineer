@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildFollowUpPrompt, type FollowUpTurn } from "@/lib/prompt";
+import { generateWithGeminiFallback } from "@/lib/gemini";
 import type { Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-
-const GEMINI_MODEL = "gemini-3.8-flash";
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 interface AskBody {
   questionId?: string;
@@ -19,8 +17,8 @@ interface AskBody {
 /**
  * POST /api/explanations/ask
  * 현재 문제 + 기존 해설 + 이전 Q&A 맥락을 포함해 AI에게 추가 질문합니다.
- * - GEMINI_API_KEY 가 있으면 gemini-3.8-flash 로 즉시 답변 반환
- * - 키가 없거나 호출 실패 시 프롬프트 복사 안내(needsManual: true) 반환
+ * - GEMINI_API_KEY 가 있으면 무료 Gemini 모델을 순서대로 폴백 호출
+ * - 키가 없거나 모두 실패 시 프롬프트 복사 안내(needsManual: true) 반환
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -131,65 +129,22 @@ export async function POST(request: Request) {
     });
   }
 
-  try {
-    const res = await fetch(
-      `${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 1536,
-          },
-        }),
-        cache: "no-store",
-      }
-    );
+  const result = await generateWithGeminiFallback(apiKey, prompt, {
+    temperature: 0.3,
+    maxOutputTokens: 1536,
+  });
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error("Gemini follow-up error:", res.status, detail.slice(0, 500));
-      return NextResponse.json({
-        needsManual: true,
-        prompt,
-        reason: `AI 호출에 실패했습니다(HTTP ${res.status}). 잠시 후 다시 시도하거나 아래 프롬프트를 복사해 질문하세요.`,
-      });
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-
-    const answer = (data.candidates?.[0]?.content?.parts ?? [])
-      .map((p) => p.text ?? "")
-      .join("")
-      .trim();
-
-    if (!answer) {
-      return NextResponse.json({
-        needsManual: true,
-        prompt,
-        reason:
-          "AI가 빈 응답을 반환했습니다. 아래 프롬프트를 복사해 직접 질문하세요.",
-      });
-    }
-
-    return NextResponse.json({
-      answer,
-      model: GEMINI_MODEL,
-      needsManual: false,
-    });
-  } catch (error) {
-    console.error("Gemini follow-up exception:", error);
+  if (!result.ok || !result.text) {
     return NextResponse.json({
       needsManual: true,
       prompt,
-      reason:
-        "AI 호출 중 오류가 발생했습니다. 아래 프롬프트를 복사해 직접 질문하세요.",
+      reason: `AI 호출에 실패했습니다(HTTP ${result.status ?? "오류"}). 잠시 후 다시 시도하거나 아래 프롬프트를 복사해 질문하세요.`,
     });
   }
+
+  return NextResponse.json({
+    answer: result.text,
+    model: result.model ?? "gemini",
+    needsManual: false,
+  });
 }
