@@ -16,6 +16,8 @@ export async function updateSession(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // 미들웨어에서는 로컬 JWT 세션만 빠르게 확인해 페이지 전환마다 발생하는
+  // Supabase Auth 원격 왕복을 제거합니다. (실제 인증 검증은 각 서버 컴포넌트/API에서 수행)
+  await supabase.auth.getSession();
   return response;
 }
