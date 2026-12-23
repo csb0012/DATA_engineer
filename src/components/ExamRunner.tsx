@@ -326,28 +326,6 @@ export default function ExamRunner({
       ) : mode === "study" ? (
         // ───────────────────────────────────────── 학습 모드
         <div className="space-y-4">
-          <div className="card p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-700">
-                문항 이동
-              </span>
-              <span className="text-xs text-slate-500">
-                맞힌 문항 {studyStatuses.filter((s) => s === "correct").length} · 틀린
-                문항 {studyStatuses.filter((s) => s === "wrong").length} / 총 {total}
-              </span>
-            </div>
-            <OmrGrid
-              statuses={studyStatuses}
-              currentIndex={currentIdx}
-              onJump={setCurrentIdx}
-              numberLabels={numberLabels}
-            />
-            <p className="mt-2 text-[11px] text-slate-400">
-              초록 = 정답 · 빨강 = 오답 · 회색 = 미풀이. 보기를 고르면 즉시 정오답과
-              해설이 표시되고 풀이 기록이 저장됩니다.
-            </p>
-          </div>
-
           {current ? (
             <QuestionCard
               key={current.id}
@@ -382,6 +360,28 @@ export default function ExamRunner({
             >
               다음 문항 →
             </button>
+          </div>
+
+          <div className="card p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-semibold text-slate-700">
+                문항 이동
+              </span>
+              <span className="text-xs text-slate-500">
+                맞힌 문항 {studyStatuses.filter((s) => s === "correct").length} · 틀린
+                문항 {studyStatuses.filter((s) => s === "wrong").length} / 총 {total}
+              </span>
+            </div>
+            <OmrGrid
+              statuses={studyStatuses}
+              currentIndex={currentIdx}
+              onJump={setCurrentIdx}
+              numberLabels={numberLabels}
+            />
+            <p className="mt-2 text-[11px] text-slate-400">
+              초록 = 정답 · 빨강 = 오답 · 회색 = 미풀이. 보기를 고르면 즉시 정오답과
+              해설이 표시되고 풀이 기록이 저장됩니다.
+            </p>
           </div>
         </div>
       ) : mockSubmitted && result ? (
