@@ -7,7 +7,7 @@ export function buildExplanationPrompt(q: Question) {
     "",
     `[과목] ${q.subject}`,
     `[문제] ${q.question_text}`,
-    q.code_block ? `[코드]\n${q.code_block}` : "",
+    q.code_block?.startsWith("data:image/") ? "(그림이 있는 문제입니다. 그림이 필요하면 첨부를 요청하세요.)" : q.code_block ? `[코드]\n${q.code_block}` : "",
     ...q.choices.map((c, i) => `${CIRCLED[i]} ${c}`),
     `[정답] ${CIRCLED[q.answer_index]}`,
     q.explanation_hint ? `[힌트] ${q.explanation_hint}` : "",

@@ -5,7 +5,7 @@ import type { Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.8-flash";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 interface GenerateBody {
@@ -16,7 +16,7 @@ interface GenerateBody {
 /**
  * POST /api/explanations/generate
  * 1) explanations 테이블을 먼저 조회 → 있으면 즉시 반환 (0ms, ₩0)
- * 2) 없고 GEMINI_API_KEY 가 있으면 gemini-2.5-flash 를 1회 호출 → DB에 영구 저장 → 반환
+ * 2) 없고 GEMINI_API_KEY 가 있으면 gemini-3.8-flash 를 1회 호출 → DB에 영구 저장 → 반환
  * 3) 키가 없으면(또는 호출 실패) { needsManual: true, prompt } 를 반환해
  *    화면에서 프롬프트 복사 → 해설 붙여넣기 저장 흐름으로 안내한다.
  */
@@ -114,8 +114,6 @@ export async function POST(request: Request) {
           generationConfig: {
             temperature: 0.2,
             maxOutputTokens: 2048,
-            // gemini-2.5-flash 의 긴 추론(thinking) 비용을 줄여 무료 티어 한도를 아낀다.
-            thinkingConfig: { thinkingBudget: 0 },
           },
         }),
         cache: "no-store",

@@ -37,7 +37,12 @@ export default function QuestionView({
         {question.question_text}
       </p>
 
-      {question.code_block ? <CodeBlock code={question.code_block} /> : null}
+      {question.code_block?.startsWith("data:image/") ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={question.code_block} alt="문제 원본 그림" className="my-3 w-full max-w-md rounded-xl border border-slate-200 bg-white" />
+      ) : question.code_block ? (
+        <CodeBlock code={question.code_block} />
+      ) : null}
 
       <div className="mt-4 space-y-2.5" role="group" aria-label="보기">
         {question.choices.map((choice, index) => {
