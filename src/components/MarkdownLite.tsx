@@ -1,0 +1,94 @@
+import React from "react";
+
+function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong
+          key={`${keyPrefix}-${index}`}
+          className="font-semibold text-slate-900"
+        >
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={`${keyPrefix}-${index}`}
+          className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[0.9em] text-slate-800"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+/**
+ * 해설 텍스트용 가벼운 마크다운 렌더러.
+ * **굵게**, `코드`, '-' 목록, 줄바꿈, '### 제목' 정도만 지원한다.
+ */
+export default function MarkdownLite({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let bullets: string[] = [];
+  let key = 0;
+
+  const flushBullets = () => {
+    if (bullets.length === 0) return;
+    blocks.push(
+      <ul
+        key={`ul-${key++}`}
+        className="my-1.5 list-disc space-y-1 pl-5 marker:text-slate-400"
+      >
+        {bullets.map((b, i) => (
+          <li key={i}>{renderInline(b, `li-${key}-${i}`)}</li>
+        ))}
+      </ul>
+    );
+    bullets = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    const trimmed = line.trim();
+
+    if (/^[-*]\s+/.test(trimmed)) {
+      bullets.push(trimmed.replace(/^[-*]\s+/, ""));
+      continue;
+    }
+    flushBullets();
+
+    if (trimmed === "") {
+      blocks.push(<div key={`sp-${key++}`} className="h-2" />);
+      continue;
+    }
+
+    if (/^#{2,4}\s+/.test(trimmed)) {
+      blocks.push(
+        <p key={`h-${key++}`} className="mt-2 font-bold text-slate-900">
+          {renderInline(trimmed.replace(/^#{2,4}\s+/, ""), `h-${key}`)}
+        </p>
+      );
+      continue;
+    }
+
+    blocks.push(
+      <p key={`p-${key++}`} className="leading-relaxed">
+        {renderInline(trimmed, `p-${key}`)}
+      </p>
+    );
+  }
+  flushBullets();
+
+  return <div className={`text-[15px] text-slate-700 ${className}`}>{blocks}</div>;
+}
