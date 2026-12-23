@@ -14,7 +14,8 @@ export async function recordAttempts(list: AttemptInput[]): Promise<{ error: str
     user_id: a.userId, question_id: a.questionId, exam_id: a.examId, mode: a.mode,
     selected_index: a.selectedIndex, is_correct: a.isCorrect, session_id: a.sessionId ?? null,
   }));
-  if (!supabase || rows.length === 0) return { error: null };
+  if (!supabase) return { error: "Supabase 환경변수가 설정되지 않았습니다." };
+  if (rows.length === 0) return { error: null };
   const { error } = await supabase.from("attempts").insert(rows);
   return { error: error?.message ?? null };
 }

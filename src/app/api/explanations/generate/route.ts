@@ -5,6 +5,8 @@ import { generateWithGeminiFallback } from "@/lib/gemini";
 import type { Question } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
+export const maxDuration = 30;
 
 interface GenerateBody {
   questionId?: string;
@@ -27,22 +29,38 @@ export async function POST(request: Request) {
     );
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
-  }
-
   let body: GenerateBody;
   try {
-    body = (await request.json()) as GenerateBody;
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object") {
+      return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+    }
+    body = parsed as GenerateBody;
   } catch {
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
   }
 
-  const questionId = body.questionId;
-  if (!questionId || typeof questionId !== "string") {
+  const questionId =
+    typeof body.questionId === "string" ? body.questionId : "";
+
+  // 인증 확인과 DB 캐시 확인을 한 번의 병렬 라운드트립으로 처리
+  const [authRes, cachedRes] = await Promise.all([
+    supabase.auth.getUser(),
+    questionId
+      ? supabase
+          .from("explanations")
+          .select("content, source, model")
+          .eq("question_id", questionId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+
+  const user = authRes.data.user;
+  if (!user) {
+    return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+  }
+
+  if (!questionId) {
     return NextResponse.json(
       { error: "questionId 가 필요합니다." },
       { status: 400 }
@@ -50,11 +68,7 @@ export async function POST(request: Request) {
   }
 
   // ── 1) DB 캐시 확인 ──────────────────────────────────────
-  const { data: cached } = await supabase
-    .from("explanations")
-    .select("content, source, model")
-    .eq("question_id", questionId)
-    .maybeSingle();
+  const cached = cachedRes.data;
 
   if (cached?.content) {
     return NextResponse.json({
@@ -104,6 +118,7 @@ export async function POST(request: Request) {
   const result = await generateWithGeminiFallback(apiKey, prompt, {
     temperature: 0.2,
     maxOutputTokens: 2048,
+    timeoutMs: 20000,
   });
 
   if (!result.ok || !result.text) {

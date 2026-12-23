@@ -16,22 +16,32 @@ export function validateAndNormalize(input: unknown) {
   const need = (r: Row, keys: string[], where: string) =>
     keys.forEach((k) => { if (r[k] === undefined || r[k] === null || r[k] === "") errors.push(`${where}: ${k} 값이 없습니다.`); });
 
+  const questionList = list("questions");
   const exams = list("exams").map((e, i) => {
     need(e, ["id", "title"], `exams[${i}]`);
+    const questionCount = questionList.filter((q) => q.exam_id === e.id).length;
+    const providedTotal = Number(e.total_questions);
     return {
       id: String(e.id), title: String(e.title), description: e.description ?? null,
       standard: e.standard === "2027" ? "2027" : "legacy", year: e.year ?? null, round: e.round ?? null,
       time_limit_minutes: e.time_limit_minutes ?? 120, is_sample: Boolean(e.is_sample),
-      total_questions: list("questions").filter((q) => q.exam_id === e.id).length,
+      total_questions:
+        questionCount > 0
+          ? questionCount
+          : Number.isFinite(providedTotal) && providedTotal >= 0
+            ? providedTotal
+            : 0,
     };
   });
   const explanations: { question_id: string; content: string; source: string }[] = [];
-  const questions = list("questions").map((q, i) => {
+  const questions = questionList.map((q, i) => {
     const where = `questions[${i}]`;
     need(q, ["id", "exam_id", "question_no", "subject", "question_text"], where);
     if (!Array.isArray(q.choices) || q.choices.length !== 4) errors.push(`${where}: choices는 4개여야 합니다.`);
     if (![0, 1, 2, 3].includes(q.answer_index)) errors.push(`${where}: answer_index는 0~3이어야 합니다.`);
-    if (q.explanation) explanations.push({ question_id: String(q.id), content: String(q.explanation), source: "import" });
+    if (typeof q.explanation === "string" && q.explanation.trim().length > 0) {
+      explanations.push({ question_id: String(q.id), content: q.explanation, source: "import" });
+    }
     return {
       id: String(q.id), exam_id: String(q.exam_id), question_no: Number(q.question_no), subject: String(q.subject),
       standard_2027_subject: q.standard_2027_subject || to2027Subject(String(q.subject)),

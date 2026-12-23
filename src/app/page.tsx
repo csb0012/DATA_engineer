@@ -175,16 +175,36 @@ export default async function HomePage({
     return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
   });
 
-  // ── 회차별 카드 통계 ─────────────────────────────────────
+  // ── 회차별 카드 통계 (회차별로 미리 묶어 두어 O(회차 × 전체문항) 반복을 피함) ──
+  const questionsByExam = new Map<
+    string,
+    Array<
+      Pick<
+        Question,
+        "id" | "exam_id" | "question_no" | "subject" | "standard_2027_subject"
+      >
+    >
+  >();
+  for (const q of questions) {
+    const list = questionsByExam.get(q.exam_id);
+    if (list) list.push(q);
+    else questionsByExam.set(q.exam_id, [q]);
+  }
+  const attemptsByExam = new Map<string, typeof attempts>();
+  for (const a of attempts) {
+    const list = attemptsByExam.get(a.exam_id);
+    if (list) list.push(a);
+    else attemptsByExam.set(a.exam_id, [a]);
+  }
+
   const examCards = filteredExams.map((exam) => {
-    const qs = questions.filter((q) => q.exam_id === exam.id);
+    const qs = questionsByExam.get(exam.id) ?? [];
+    const ats = attemptsByExam.get(exam.id) ?? [];
     const qids = new Set(qs.map((q) => q.id));
-    const ats = attempts.filter(
-      (a) => a.exam_id === exam.id && qids.has(a.question_id)
-    );
-    const attempted = new Set(ats.map((a) => a.question_id));
-    const correct = ats.filter((a) => a.is_correct).length;
-    const lastAt = ats.reduce<string | null>(
+    const validAts = ats.filter((a) => qids.has(a.question_id));
+    const attempted = new Set(validAts.map((a) => a.question_id));
+    const correct = validAts.filter((a) => a.is_correct).length;
+    const lastAt = validAts.reduce<string | null>(
       (max, a) => (!max || a.answered_at > max ? a.answered_at : max),
       null
     );
@@ -192,7 +212,7 @@ export default async function HomePage({
       exam,
       total: qs.length,
       attemptedCount: attempted.size,
-      accuracy: percent(correct, ats.length),
+      accuracy: percent(correct, validAts.length),
       lastAt,
     };
   });

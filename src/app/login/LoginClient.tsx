@@ -56,6 +56,7 @@ export default function LoginClient({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     setMessage(null);
 

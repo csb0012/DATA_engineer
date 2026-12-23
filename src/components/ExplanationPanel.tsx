@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ExplanationLite } from "@/lib/types";
 import { sourceLabel } from "@/lib/types";
 import MarkdownLite from "./MarkdownLite";
@@ -67,9 +67,15 @@ export default function ExplanationPanel({
   const [askError, setAskError] = useState<string | null>(null);
   const [askCopied, setAskCopied] = useState(false);
   const [appendingIdx, setAppendingIdx] = useState<number | null>(null);
-  const [appendedIdx, setAppendedIdx] = useState<number | null>(null);
+  const [appendedIdxs, setAppendedIdxs] = useState<Record<number, boolean>>(
+    {}
+  );
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [copiedAskIdx, setCopiedAskIdx] = useState<number | null>(null);
+  const askBusyRef = useRef(false);
 
   async function generate(promptOnly: boolean) {
+    if (loading !== null) return;
     setLoading(promptOnly ? "prompt" : "ai");
     setError(null);
     setNotice(null);
@@ -176,15 +182,26 @@ export default function ExplanationPanel({
   }
 
   async function askAi(promptOnly: boolean) {
+    if (askBusyRef.current || askLoading !== null) return;
     const q = askInput.trim();
     if (!promptOnly && q.length < 2) {
       setAskError("질문을 2자 이상 입력해 주세요.");
       return;
     }
+    if (promptOnly && q.length === 0) {
+      setAskError("질문을 입력해 주세요.");
+      return;
+    }
 
+    askBusyRef.current = true;
     setAskLoading(promptOnly ? "prompt" : "ai");
     setAskError(null);
     setAskNotice(null);
+    // 낙관적 UI: 질문 말풍선과 "답변 작성 중..."을 즉시 표시
+    if (!promptOnly) {
+      setPendingQuestion(q);
+      setAskInput("");
+    }
 
     try {
       const res = await fetch("/api/explanations/ask", {
@@ -211,6 +228,10 @@ export default function ExplanationPanel({
       };
 
       if (!res.ok) {
+        if (!promptOnly) {
+          setPendingQuestion(null);
+          setAskInput((cur) => cur || q);
+        }
         setAskError(data.error ?? "질문 요청에 실패했습니다.");
         return;
       }
@@ -221,20 +242,52 @@ export default function ExplanationPanel({
           { role: "user", content: q },
           { role: "assistant", content: data.answer!, model: data.model ?? null },
         ]);
-        setAskInput("");
+        setPendingQuestion(null);
         setAskPrompt("");
         return;
       }
 
+      if (!promptOnly) {
+        // 자동 답변 실패/키 없음 → 수동 프롬프트 안내로 전환하고 질문은 입력창에 돌려줌
+        setPendingQuestion(null);
+        setAskInput((cur) => cur || q);
+      }
       setAskPrompt(data.prompt ?? "");
       setAskNotice(
         data.reason ??
           "아래 프롬프트를 복사해 Gemini·ChatGPT에 붙여넣어 질문하세요."
       );
     } catch {
+      if (!promptOnly) {
+        setPendingQuestion(null);
+        setAskInput((cur) => cur || q);
+      }
       setAskError("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
+      askBusyRef.current = false;
       setAskLoading(null);
+    }
+  }
+
+  function clearAskThread() {
+    if (askLoading !== null) return;
+    setAskMessages([]);
+    setAskPrompt("");
+    setAskNotice(null);
+    setAskError(null);
+    setAppendedIdxs({});
+    setCopiedAskIdx(null);
+  }
+
+  async function handleCopyAnswer(idx: number, text: string) {
+    const ok = await copyText(text);
+    if (ok) {
+      setCopiedAskIdx(idx);
+      window.setTimeout(() => {
+        setCopiedAskIdx((cur) => (cur === idx ? null : cur));
+      }, 2000);
+    } else {
+      setAskError("복사에 실패했습니다. 답변을 직접 선택해 복사해 주세요.");
     }
   }
 
@@ -251,6 +304,7 @@ export default function ExplanationPanel({
 
   async function appendToExplanation(msgIdx: number) {
     if (!explanation) return;
+    if (appendingIdx !== null || appendedIdxs[msgIdx]) return;
     const assistantMsg = askMessages[msgIdx];
     const userMsg = askMessages[msgIdx - 1];
     if (!assistantMsg || assistantMsg.role !== "assistant") return;
@@ -283,7 +337,7 @@ export default function ExplanationPanel({
         source: "manual",
         model: null,
       });
-      setAppendedIdx(msgIdx);
+      setAppendedIdxs((prev) => ({ ...prev, [msgIdx]: true }));
       setFresh(null);
     } catch {
       setAskError("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
@@ -399,9 +453,21 @@ export default function ExplanationPanel({
                 <span className="text-xs font-bold text-indigo-700">
                   🤖 이 해설에 대해 추가 질문
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  기존 해설은 유지돼요
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-slate-400">
+                    기존 해설은 유지돼요
+                  </span>
+                  {askMessages.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={clearAskThread}
+                      disabled={askLoading !== null}
+                      className="text-[11px] font-semibold text-slate-400 underline hover:text-slate-600 disabled:opacity-50"
+                    >
+                      대화 지우기
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               {askMessages.length > 0 ? (
@@ -421,20 +487,29 @@ export default function ExplanationPanel({
                           {msg.model ? ` · ${msg.model}` : ""}
                         </span>
                         {msg.role === "assistant" ? (
-                          <button
-                            type="button"
-                            onClick={() => void appendToExplanation(idx)}
-                            disabled={
-                              appendingIdx === idx || appendedIdx === idx
-                            }
-                            className="text-[11px] font-semibold text-indigo-600 underline hover:text-indigo-800 disabled:text-emerald-600 disabled:no-underline"
-                          >
-                            {appendedIdx === idx
-                              ? "✅ 해설에 추가됨"
-                              : appendingIdx === idx
-                                ? "저장 중..."
-                                : "해설에 덧붙여 저장"}
-                          </button>
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyAnswer(idx, msg.content)}
+                              className="text-[11px] font-semibold text-slate-500 underline hover:text-slate-700"
+                            >
+                              {copiedAskIdx === idx ? "✅ 복사됨" : "복사"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void appendToExplanation(idx)}
+                              disabled={
+                                appendingIdx === idx || appendedIdxs[idx] === true
+                              }
+                              className="text-[11px] font-semibold text-indigo-600 underline hover:text-indigo-800 disabled:text-emerald-600 disabled:no-underline"
+                            >
+                              {appendedIdxs[idx]
+                                ? "✅ 해설에 추가됨"
+                                : appendingIdx === idx
+                                  ? "저장 중..."
+                                  : "해설에 덧붙여 저장"}
+                            </button>
+                          </div>
                         ) : null}
                       </div>
                       {msg.role === "assistant" ? (
@@ -444,6 +519,23 @@ export default function ExplanationPanel({
                       )}
                     </div>
                   ))}
+                </div>
+              ) : null}
+
+              {pendingQuestion ? (
+                <div className="space-y-2" aria-live="polite">
+                  <div className="ml-6 rounded-lg bg-indigo-50 px-3 py-2 text-xs leading-relaxed text-indigo-900">
+                    <div className="mb-1 font-bold text-slate-500">내 질문</div>
+                    <p className="whitespace-pre-wrap">{pendingQuestion}</p>
+                  </div>
+                  <div className="mr-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    <span className="inline-flex gap-0.5" aria-hidden="true">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:-0.2s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:-0.1s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400" />
+                    </span>
+                    답변 작성 중...
+                  </div>
                 </div>
               ) : null}
 
@@ -468,7 +560,7 @@ export default function ExplanationPanel({
                     disabled={askLoading !== null}
                     className="btn-primary !min-h-[38px] !px-3 !py-1.5 text-xs"
                   >
-                    {askLoading === "ai" ? "답변 생성 중..." : "질문하기"}
+                    {askLoading === "ai" ? "답변 작성 중..." : "질문하기"}
                   </button>
                   <button
                     type="button"

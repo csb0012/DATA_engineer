@@ -1,6 +1,6 @@
 export default function WrongLoading() {
   return (
-    <div className="space-y-4 animate-pulse">
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-5 animate-pulse sm:py-8">
       <div className="h-8 w-40 rounded-lg bg-slate-200" />
       <div className="card h-20 bg-slate-100" />
       {[0, 1, 2].map((i) => (

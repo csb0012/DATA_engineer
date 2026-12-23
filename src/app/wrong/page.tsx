@@ -101,29 +101,47 @@ export default async function WrongPage() {
     return <WrongNoteClient userId={user.id} items={[]} />;
   }
 
-  const [questionsRes, explanationsRes] = await Promise.all([
-    supabase.from("questions").select("*").in("id", wrongIds),
-    supabase
-      .from("explanations")
-      .select("question_id, content, source, model, updated_at")
-      .in("question_id", wrongIds),
+  // PostgREST URL 길이 제한(414)을 피하기 위해 100개씩 나눠 병렬 조회
+  const CHUNK_SIZE = 100;
+  const idChunks: string[][] = [];
+  for (let i = 0; i < wrongIds.length; i += CHUNK_SIZE) {
+    idChunks.push(wrongIds.slice(i, i + CHUNK_SIZE));
+  }
+  const [questionChunkResults, explanationChunkResults] = await Promise.all([
+    Promise.all(
+      idChunks.map((chunk) =>
+        supabase.from("questions").select("*").in("id", chunk)
+      )
+    ),
+    Promise.all(
+      idChunks.map((chunk) =>
+        supabase
+          .from("explanations")
+          .select("question_id, content, source, model, updated_at")
+          .in("question_id", chunk)
+      )
+    ),
   ]);
 
   const questionMap = new Map<string, Question>();
-  for (const q of (questionsRes.data ?? []) as Question[]) {
-    questionMap.set(q.id, q);
+  for (const res of questionChunkResults) {
+    for (const q of (res.data ?? []) as Question[]) {
+      questionMap.set(q.id, q);
+    }
   }
 
   const explanationMap = new Map<string, ExplanationLite>();
-  for (const row of (explanationsRes.data ?? []) as Array<
-    ExplanationLite & { question_id: string }
-  >) {
-    explanationMap.set(row.question_id, {
-      content: row.content,
-      source: row.source,
-      model: row.model ?? null,
-      updated_at: row.updated_at,
-    });
+  for (const res of explanationChunkResults) {
+    for (const row of (res.data ?? []) as Array<
+      ExplanationLite & { question_id: string }
+    >) {
+      explanationMap.set(row.question_id, {
+        content: row.content,
+        source: row.source,
+        model: row.model ?? null,
+        updated_at: row.updated_at,
+      });
+    }
   }
 
   const items: WrongItemInitial[] = [];

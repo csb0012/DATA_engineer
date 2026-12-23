@@ -4,6 +4,7 @@ import SetupNotice from "@/components/SetupNotice";
 import ImportClient from "@/components/ImportClient";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
 
 export default async function ImportPage() {
   const supabase = await createClient();

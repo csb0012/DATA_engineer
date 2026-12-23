@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { todayStamp } from "@/lib/format";
@@ -37,8 +37,12 @@ export default function ImportClient({ userId }: { userId: string }) {
     explanations: number;
   } | null>(null);
 
+  // 큰 JSON을 붙여넣고 수정할 때 입력이 끊기지 않도록 검증은 지연 계산
+  const deferredRawText = useDeferredValue(rawText);
+  const analyzing = rawText !== deferredRawText;
+
   const analysis = useMemo(() => {
-    if (!rawText.trim()) {
+    if (!deferredRawText.trim()) {
       return {
         data: null,
         errors: [] as string[],
@@ -48,7 +52,7 @@ export default function ImportClient({ userId }: { userId: string }) {
       };
     }
     try {
-      const parsed: unknown = JSON.parse(rawText);
+      const parsed: unknown = JSON.parse(deferredRawText);
       const res = validateAndNormalize(parsed);
       return { ...res, parseError: null };
     } catch (e) {
@@ -61,7 +65,7 @@ export default function ImportClient({ userId }: { userId: string }) {
           "JSON 파싱 오류: " + (e instanceof Error ? e.message : "알 수 없는 오류"),
       };
     }
-  }, [rawText]);
+  }, [deferredRawText]);
 
   const hasErrors =
     analysis.parseError !== null || analysis.errors.length > 0;
@@ -81,7 +85,7 @@ export default function ImportClient({ userId }: { userId: string }) {
   }
 
   async function handleImport() {
-    if (!analysis.data || hasErrors) return;
+    if (busy || !analysis.data || hasErrors) return;
     const supabase = createClient();
     if (!supabase) {
       setMessageTone("error");
@@ -144,6 +148,7 @@ export default function ImportClient({ userId }: { userId: string }) {
   }
 
   async function handleExport() {
+    if (exporting) return;
     const supabase = createClient();
     if (!supabase) return;
     setExporting(true);
@@ -229,7 +234,12 @@ export default function ImportClient({ userId }: { userId: string }) {
                 type="file"
                 accept=".json,application/json"
                 className="hidden"
-                onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  // 같은 파일을 다시 선택해도 onChange 가 발생하도록 입력값을 비운다.
+                  e.target.value = "";
+                  void handleFileChange(file);
+                }}
               />
             </label>
             {fileName ? (
@@ -319,10 +329,10 @@ export default function ImportClient({ userId }: { userId: string }) {
           <button
             type="button"
             onClick={() => void handleImport()}
-            disabled={busy || hasErrors || !analysis.data}
+            disabled={busy || analyzing || hasErrors || !analysis.data}
             className="btn-primary mt-4 w-full sm:w-auto sm:px-6"
           >
-            {busy ? "업로드 중..." : "⬆️ DB에 업로드 (upsert)"}
+            {busy ? "업로드 중..." : analyzing ? "검증 중..." : "⬆️ DB에 업로드 (upsert)"}
           </button>
 
           {result ? (

@@ -3,6 +3,8 @@ import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import NavBar from "@/components/NavBar";
 
+export const preferredRegion = "icn1";
+
 export const metadata: Metadata = {
   title: "정처기 필기 연습",
   description:
@@ -23,10 +25,12 @@ export default async function RootLayout({
   const supabase = await createClient();
   let email: string | null = null;
   if (supabase) {
+    // NavBar 이메일 표시 전용이므로 원격 Auth 왕복 없이 로컬 JWT 세션만 읽는다.
+    // 실제 접근 제어는 각 페이지/API의 getUser() 와 Supabase RLS 가 담당한다.
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    email = user?.email ?? null;
+      data: { session },
+    } = await supabase.auth.getSession();
+    email = session?.user?.email ?? null;
   }
 
   return (

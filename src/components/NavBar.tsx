@@ -28,7 +28,7 @@ export default function NavBar({ userEmail }: { userEmail: string | null }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-2 px-4">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-1 px-3 sm:gap-2 sm:px-4">
         <Link href="/" className="flex shrink-0 items-center gap-1.5">
           <span className="text-lg">📚</span>
           <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
@@ -36,7 +36,10 @@ export default function NavBar({ userEmail }: { userEmail: string | null }) {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-0.5 overflow-x-auto">
+        <nav
+          aria-label="주요 메뉴"
+          className="flex min-w-0 flex-1 items-center justify-around gap-0.5 overflow-x-auto sm:justify-center sm:gap-1"
+        >
           {LINKS.map((link) => {
             const active =
               link.href === "/"

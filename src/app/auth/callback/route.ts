@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "icn1";
 
 function safeNext(value: string | null): string {
   if (!value) return "/";
   if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value === "/login" || value.startsWith("/login?") || value.startsWith("/login/"))
+    return "/";
   return value;
 }
 

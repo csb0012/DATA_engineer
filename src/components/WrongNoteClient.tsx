@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
   ExplanationLite,
@@ -50,6 +50,8 @@ export default function WrongNoteClient({
     Record<string, number>
   >({});
   const [warning, setWarning] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const savingRef = useRef<Set<string>>(new Set());
 
   // 복습 세션
   const [reviewMode, setReviewMode] = useState(false);
@@ -89,10 +91,14 @@ export default function WrongNoteClient({
   }, [items, statusFilter, standardFilter, subjectFilter]);
 
   async function toggleManualResolved(item: WrongItemInitial) {
+    const qid = item.question.id;
+    if (savingRef.current.has(qid)) return;
     const supabase = createClient();
     if (!supabase) return;
     setWarning(null);
     const nextManual = !item.manualResolved;
+    savingRef.current.add(qid);
+    setTogglingId(qid);
 
     let error: { message: string } | null = null;
     if (nextManual) {
@@ -116,6 +122,8 @@ export default function WrongNoteClient({
         .eq("kind", "resolved");
       error = res.error;
     }
+    savingRef.current.delete(qid);
+    setTogglingId(null);
 
     if (error) {
       setWarning(`해결 상태 저장에 실패했습니다: ${error.message}`);
@@ -134,7 +142,8 @@ export default function WrongNoteClient({
   async function handleExpandedSelect(item: WrongItemInitial, index: number) {
     const qid = item.question.id;
     if (expandedAnswers[qid] !== undefined) return;
-    if (reviewAnswers[qid] !== undefined) return;
+    if (savingRef.current.has(qid)) return;
+    savingRef.current.add(qid);
 
     const isCorrect = index === item.question.answer_index;
     setExpandedAnswers((prev) => ({ ...prev, [qid]: index }));
@@ -147,6 +156,7 @@ export default function WrongNoteClient({
       selectedIndex: index,
       isCorrect,
     });
+    savingRef.current.delete(qid);
     if (error) setWarning(`풀이 기록 저장에 실패했습니다: ${error}`);
 
     setItems((prev) =>
@@ -184,6 +194,8 @@ export default function WrongNoteClient({
   async function handleReviewSelect(item: WrongItemInitial, index: number) {
     const qid = item.question.id;
     if (reviewAnswers[qid] !== undefined) return;
+    if (savingRef.current.has(qid)) return;
+    savingRef.current.add(qid);
 
     const isCorrect = index === item.question.answer_index;
     setReviewAnswers((prev) => ({ ...prev, [qid]: index }));
@@ -196,6 +208,7 @@ export default function WrongNoteClient({
       selectedIndex: index,
       isCorrect,
     });
+    savingRef.current.delete(qid);
     if (error) setWarning(`풀이 기록 저장에 실패했습니다: ${error}`);
 
     setItems((prev) =>
@@ -311,7 +324,7 @@ export default function WrongNoteClient({
           >
             ← 이전
           </button>
-          <span className="text-sm text-slate-500">
+          <span className="min-w-0 flex-1 truncate text-center text-sm text-slate-500">
             {item.examTitle} · {standardShortLabel(item.examStandard)}
           </span>
           <button
@@ -493,13 +506,16 @@ export default function WrongNoteClient({
                         <button
                           type="button"
                           onClick={() => void toggleManualResolved(item)}
+                          disabled={togglingId === q.id}
                           className={
                             item.manualResolved ? "btn-secondary" : "btn-primary"
                           }
                         >
-                          {item.manualResolved
-                            ? "해결 표시 해제"
-                            : "해결됨으로 표시"}
+                          {togglingId === q.id
+                            ? "저장 중..."
+                            : item.manualResolved
+                              ? "해결 표시 해제"
+                              : "해결됨으로 표시"}
                         </button>
                       </div>
                     </div>

@@ -73,33 +73,61 @@ export default function ExamRunner({
   const [submitting, setSubmitting] = useState(false);
   const [resultTab, setResultTab] = useState<"wrong" | "all">("wrong");
   const mockSessionRef = useRef<string>(makeSessionId());
+  // 타이머 종료 시각(ms). 탭이 백그라운드로 가도 실제 남은 시간이 정확하도록 계산한다.
+  const endAtRef = useRef<number | null>(null);
+  // 같은 문항에 대한 중복 선택/기록 요청 방지
+  const studySavingRef = useRef<Set<string>>(new Set());
 
   const current = questions[currentIdx] ?? questions[0];
 
   // ── 타이머 ───────────────────────────────────────────────
   useEffect(() => {
-    if (mode !== "mock" || mockSubmitted) return;
-    const id = window.setInterval(() => {
-      setTimeLeft((t) => (t > 0 ? t - 1 : 0));
-    }, 1000);
+    if (mode !== "mock" || mockSubmitted) {
+      endAtRef.current = null;
+      return;
+    }
+    if (endAtRef.current === null) {
+      endAtRef.current = Date.now() + timeLeft * 1000;
+    }
+    const tick = () => {
+      if (endAtRef.current === null) return;
+      const remain = Math.max(
+        0,
+        Math.ceil((endAtRef.current - Date.now()) / 1000)
+      );
+      setTimeLeft(remain);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
     return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, mockSubmitted]);
 
   // ── 학습 모드: 선택 즉시 정오답 + 기록 ────────────────────
   const handleStudySelect = useCallback(
     async (question: Question, index: number) => {
-      if (studyAnswers[question.id] !== undefined) return;
+      if (
+        studyAnswers[question.id] !== undefined ||
+        studySavingRef.current.has(question.id)
+      ) {
+        return;
+      }
+      studySavingRef.current.add(question.id);
       setStudyAnswers((prev) => ({ ...prev, [question.id]: index }));
-      const isCorrect = index === question.answer_index;
-      const { error } = await recordAttempt({
-        userId,
-        questionId: question.id,
-        examId: exam.id,
-        mode: "study",
-        selectedIndex: index,
-        isCorrect,
-      });
-      if (error) setWarning(`풀이 기록 저장에 실패했습니다: ${error}`);
+      try {
+        const isCorrect = index === question.answer_index;
+        const { error } = await recordAttempt({
+          userId,
+          questionId: question.id,
+          examId: exam.id,
+          mode: "study",
+          selectedIndex: index,
+          isCorrect,
+        });
+        if (error) setWarning(`풀이 기록 저장에 실패했습니다: ${error}`);
+      } finally {
+        studySavingRef.current.delete(question.id);
+      }
     },
     [studyAnswers, userId, exam.id]
   );
@@ -161,6 +189,7 @@ export default function ExamRunner({
     setMockAnswers({});
     setMockSubmitted(false);
     setTimeLeft(totalTime);
+    endAtRef.current = null;
     setCurrentIdx(0);
     setOmrOpen(false);
     setConfirmOpen(false);
@@ -169,6 +198,7 @@ export default function ExamRunner({
 
   function switchMode(next: Mode) {
     if (next === mode) return;
+    if (submitting) return;
     if (mode === "mock" && !mockSubmitted) {
       const answered = Object.keys(mockAnswers).length;
       if (
