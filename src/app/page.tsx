@@ -55,7 +55,7 @@ export default async function HomePage({
   const params = await searchParams;
   const stdFilter = parseStd(params.std);
 
-  const [examsRes, questionsRes, attemptsRes, resolvedRes] = await Promise.all([
+  const [examsRes, questionsRes, attemptsRes, bookmarksRes] = await Promise.all([
     supabase.from("exams").select("*").order("created_at", { ascending: true }),
     supabase
       .from("questions")
@@ -64,11 +64,12 @@ export default async function HomePage({
       .from("attempts")
       .select("question_id, exam_id, is_correct, answered_at")
       .eq("user_id", user.id),
+    // kind='resolved' = 오답 해결 표시 / kind='bookmark' = 다시 볼 문제 체크
     supabase
       .from("bookmarks")
-      .select("question_id")
+      .select("question_id, kind")
       .eq("user_id", user.id)
-      .eq("kind", "resolved"),
+      .in("kind", ["resolved", "bookmark"]),
   ]);
 
   const exams = (examsRes.data ?? []) as Exam[];
@@ -84,11 +85,15 @@ export default async function HomePage({
     is_correct: boolean;
     answered_at: string;
   }>;
-  const resolvedIds = new Set<string>(
-    (resolvedRes.data ?? []).map(
-      (r) => (r as { question_id: string }).question_id
-    )
-  );
+  const resolvedIds = new Set<string>();
+  const bookmarkIds = new Set<string>();
+  for (const r of (bookmarksRes.data ?? []) as Array<{
+    question_id: string;
+    kind: string;
+  }>) {
+    if (r.kind === "resolved") resolvedIds.add(r.question_id);
+    else if (r.kind === "bookmark") bookmarkIds.add(r.question_id);
+  }
 
   const examMap = new Map<string, Exam>();
   for (const e of exams) examMap.set(e.id, e);
@@ -142,6 +147,10 @@ export default async function HomePage({
       openWrongCount += 1;
     }
   }
+  // 현재 기준 필터에 속한 문항 중 '다시 볼 문제' 체크 개수
+  const bookmarkedCount = filteredQuestions.filter((q) =>
+    bookmarkIds.has(q.id)
+  ).length;
 
   // ── 과목별 통계 ──────────────────────────────────────────
   const questionSubject = new Map<string, string>();
@@ -396,7 +405,7 @@ export default async function HomePage({
                 {openWrongCount}
               </p>
               <p className="mt-2 text-[11px] text-slate-400">
-                오답노트에서 다시 풀기 →
+                다시 볼 문제 {bookmarkedCount} · 오답노트에서 다시 풀기 →
               </p>
             </Link>
           </div>

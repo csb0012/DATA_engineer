@@ -12,6 +12,7 @@ import {
 } from "@/lib/types";
 import { formatSeconds } from "@/lib/format";
 import { makeSessionId, recordAttempt, recordAttempts } from "@/lib/attempts";
+import { setReviewBookmark } from "@/lib/bookmarks";
 import QuestionCard from "./QuestionCard";
 import OmrGrid, { type OmrStatus } from "./OmrGrid";
 
@@ -25,6 +26,8 @@ interface ExamRunnerProps {
   initialMode: Mode;
   initialStudyAnswers?: Record<string, number>;
   initialQuestionNo?: number;
+  /** '다시 볼 문제'로 체크돼 있는 문항 ID 목록 */
+  initialBookmarkIds?: string[];
   /** 뒤로가기 링크 (출처 페이지로 복귀) */
   backHref?: string;
   backLabel?: string;
@@ -47,6 +50,7 @@ export default function ExamRunner({
   initialMode,
   initialStudyAnswers = {},
   initialQuestionNo,
+  initialBookmarkIds = [],
   backHref = "/",
   backLabel = "← 대시보드",
 }: ExamRunnerProps) {
@@ -91,6 +95,43 @@ export default function ExamRunner({
   const endAtRef = useRef<number | null>(null);
   // 같은 문항에 대한 중복 선택/기록 요청 방지
   const studySavingRef = useRef<Set<string>>(new Set());
+
+  // ── '다시 볼 문제' 체크 (bookmarks.kind = 'bookmark') ────────
+  // 화면에는 즉시 반영(낙관적 업데이트)하고, 저장 실패 시 되돌림
+  const bookmarksRef = useRef<Set<string>>(new Set(initialBookmarkIds));
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(
+    () => new Set(initialBookmarkIds)
+  );
+  const bookmarkSavingRef = useRef<Set<string>>(new Set());
+
+  const applyBookmarkLocally = useCallback((questionId: string, on: boolean) => {
+    const next = new Set(bookmarksRef.current);
+    if (on) next.add(questionId);
+    else next.delete(questionId);
+    bookmarksRef.current = next;
+    setBookmarkedIds(next);
+  }, []);
+
+  const toggleBookmark = useCallback(
+    async (questionId: string) => {
+      if (bookmarkSavingRef.current.has(questionId)) return;
+      bookmarkSavingRef.current.add(questionId);
+      const wasOn = bookmarksRef.current.has(questionId);
+      const next = !wasOn;
+      setWarning(null);
+      applyBookmarkLocally(questionId, next);
+      try {
+        const { error } = await setReviewBookmark(userId, questionId, next);
+        if (error) {
+          applyBookmarkLocally(questionId, wasOn);
+          setWarning(`다시 볼 문제 저장에 실패했습니다: ${error}`);
+        }
+      } finally {
+        bookmarkSavingRef.current.delete(questionId);
+      }
+    },
+    [userId, applyBookmarkLocally]
+  );
 
   const current = questions[currentIdx] ?? questions[0];
 
@@ -312,6 +353,7 @@ export default function ExamRunner({
 
   const numberLabels = questions.map((q) => String(q.question_no));
   const unansweredCount = total - answeredCount;
+  const bookmarkFlags = questions.map((q) => bookmarkedIds.has(q.id));
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:py-8">
@@ -394,6 +436,8 @@ export default function ExamRunner({
               showResult={studyAnswers[current.id] !== undefined}
               locked={studyAnswers[current.id] !== undefined}
               onSelect={(idx) => void handleStudySelect(current, idx)}
+              bookmarked={bookmarkedIds.has(current.id)}
+              onToggleBookmark={() => void toggleBookmark(current.id)}
             />
           ) : null}
 
@@ -434,10 +478,11 @@ export default function ExamRunner({
               currentIndex={currentIdx}
               onJump={setCurrentIdx}
               numberLabels={numberLabels}
+              bookmarked={bookmarkFlags}
             />
             <p className="mt-2 text-[11px] text-slate-400">
-              초록 = 정답 · 빨강 = 오답 · 회색 = 미풀이. 보기를 고르면 즉시 정오답과
-              해설이 표시되고 풀이 기록이 저장됩니다.
+              초록 = 정답 · 빨강 = 오답 · 회색 = 미풀이 · 주황 점 = 다시 볼 문제. 보기를
+              고르면 즉시 정오답과 해설이 표시되고 풀이 기록이 저장됩니다.
             </p>
           </div>
         </div>
@@ -572,6 +617,8 @@ export default function ExamRunner({
                   selectedIndex={mockAnswers[q.id] ?? null}
                   showResult
                   locked
+                  bookmarked={bookmarkedIds.has(q.id)}
+                  onToggleBookmark={() => void toggleBookmark(q.id)}
                 />
               ))}
             {resultTab === "wrong" &&
@@ -697,9 +744,11 @@ export default function ExamRunner({
                 currentIndex={currentIdx}
                 onJump={setCurrentIdx}
                 numberLabels={numberLabels}
+                bookmarked={bookmarkFlags}
               />
               <p className="mt-2 text-[11px] text-slate-400">
-                파랑 = 답한 문항 · 회색 = 미답. 시간이 끝나면 자동 제출됩니다.
+                파랑 = 답한 문항 · 회색 = 미답 · 주황 점 = 다시 볼 문제. 시간이 끝나면
+                자동 제출됩니다.
               </p>
               <button
                 type="button"
@@ -744,9 +793,10 @@ export default function ExamRunner({
                 setOmrOpen(false);
               }}
               numberLabels={numberLabels}
+              bookmarked={bookmarkFlags}
             />
             <p className="mt-2 text-[11px] text-slate-400">
-              파랑 = 답한 문항 · 회색 = 미답
+              파랑 = 답한 문항 · 회색 = 미답 · 주황 점 = 다시 볼 문제
             </p>
             <button
               type="button"

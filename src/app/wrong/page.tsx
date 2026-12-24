@@ -23,18 +23,19 @@ export default async function WrongPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/wrong");
 
-  const [attemptsRes, examsRes, resolvedRes] = await Promise.all([
+  const [attemptsRes, examsRes, bookmarksRes] = await Promise.all([
     supabase
       .from("attempts")
       .select("question_id, exam_id, selected_index, is_correct, answered_at")
       .eq("user_id", user.id)
       .order("answered_at", { ascending: true }),
     supabase.from("exams").select("id, title, standard"),
+    // kind='resolved' = 오답 해결 표시 / kind='bookmark' = 다시 볼 문제 체크
     supabase
       .from("bookmarks")
-      .select("question_id")
+      .select("question_id, kind, created_at")
       .eq("user_id", user.id)
-      .eq("kind", "resolved"),
+      .in("kind", ["resolved", "bookmark"]),
   ]);
 
   const attempts = (attemptsRes.data ?? []) as Array<{
@@ -52,11 +53,18 @@ export default async function WrongPage() {
     examMap.set(e.id, { title: e.title, standard: e.standard });
   }
 
-  const resolvedBookmarks = new Set<string>(
-    (resolvedRes.data ?? []).map(
-      (r) => (r as { question_id: string }).question_id
-    )
-  );
+  const resolvedBookmarks = new Set<string>();
+  const bookmarkedAtMap = new Map<string, string>();
+  for (const row of (bookmarksRes.data ?? []) as Array<{
+    question_id: string;
+    kind: string;
+    created_at: string;
+  }>) {
+    if (row.kind === "resolved") resolvedBookmarks.add(row.question_id);
+    else if (row.kind === "bookmark") {
+      bookmarkedAtMap.set(row.question_id, row.created_at);
+    }
+  }
 
   // 문항별 집계
   interface Agg {
@@ -97,15 +105,20 @@ export default async function WrongPage() {
     .filter(([, agg]) => agg.wrongCount > 0)
     .map(([qid]) => qid);
 
-  if (wrongIds.length === 0) {
+  // 오답 문항 + '다시 볼 문제'로 체크한 문항(정답만 맞힌 문항 포함)을 함께 모은다
+  const targetIds = Array.from(
+    new Set([...wrongIds, ...Array.from(bookmarkedAtMap.keys())])
+  );
+
+  if (targetIds.length === 0) {
     return <WrongNoteClient userId={user.id} items={[]} />;
   }
 
   // PostgREST URL 길이 제한(414)을 피하기 위해 100개씩 나눠 병렬 조회
   const CHUNK_SIZE = 100;
   const idChunks: string[][] = [];
-  for (let i = 0; i < wrongIds.length; i += CHUNK_SIZE) {
-    idChunks.push(wrongIds.slice(i, i + CHUNK_SIZE));
+  for (let i = 0; i < targetIds.length; i += CHUNK_SIZE) {
+    idChunks.push(targetIds.slice(i, i + CHUNK_SIZE));
   }
   const [questionChunkResults, explanationChunkResults] = await Promise.all([
     Promise.all(
@@ -145,27 +158,34 @@ export default async function WrongPage() {
   }
 
   const items: WrongItemInitial[] = [];
-  for (const qid of wrongIds) {
+  for (const qid of targetIds) {
     const q = questionMap.get(qid);
+    if (!q) continue;
     const agg = aggMap.get(qid);
-    if (!q || !agg) continue;
     const examMeta = examMap.get(q.exam_id);
     items.push({
       question: q,
       examTitle: examMeta?.title ?? "알 수 없는 회차",
       examStandard: examMeta?.standard ?? "legacy",
-      wrongCount: agg.wrongCount,
-      latestSelected: agg.latestSelected,
-      latestCorrect: agg.latestCorrect,
-      lastAnsweredAt: agg.lastAnsweredAt,
-      lastWrongAt: agg.lastWrongAt,
+      wrongCount: agg?.wrongCount ?? 0,
+      latestSelected: agg?.latestSelected ?? null,
+      latestCorrect: agg?.latestCorrect ?? null,
+      lastAnsweredAt: agg?.lastAnsweredAt ?? null,
+      lastWrongAt: agg?.lastWrongAt ?? null,
       manualResolved: resolvedBookmarks.has(qid),
+      bookmarked: bookmarkedAtMap.has(qid),
+      bookmarkedAt: bookmarkedAtMap.get(qid) ?? null,
       explanation: explanationMap.get(qid) ?? null,
     });
   }
 
-  // 최근에 틀린 순으로 정렬
-  items.sort((a, b) => (b.lastWrongAt ?? "").localeCompare(a.lastWrongAt ?? ""));
+  // 최근 활동(최근 풀이 또는 다시 볼 문제 체크) 순으로 정렬
+  const sortKey = (it: WrongItemInitial): string => {
+    const a = it.bookmarkedAt ?? "";
+    const b = it.lastAnsweredAt ?? "";
+    return a > b ? a : b;
+  };
+  items.sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
 
   return <WrongNoteClient userId={user.id} items={items} />;
 }

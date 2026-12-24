@@ -7,6 +7,8 @@ interface OmrGridProps {
   currentIndex: number;
   onJump: (index: number) => void;
   numberLabels?: string[];
+  /** 다시 볼 문제 체크 여부 — 해당 문항 셀에 작은 주황 점 표시 */
+  bookmarked?: boolean[];
 }
 
 const TONE: Record<OmrStatus, string> = {
@@ -21,22 +23,32 @@ export default function OmrGrid({
   currentIndex,
   onJump,
   numberLabels,
+  bookmarked,
 }: OmrGridProps) {
   return (
     <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6">
       {statuses.map((status, index) => {
         const current = index === currentIndex;
+        const isBookmarked = bookmarked?.[index] === true;
+        const label = numberLabels?.[index] ?? String(index + 1);
         return (
           <button
             key={index}
             type="button"
             onClick={() => onJump(index)}
             aria-current={current ? "true" : undefined}
-            className={`flex min-h-[44px] items-center justify-center rounded-lg text-sm font-bold transition ${TONE[status]} ${
+            aria-label={`${label}번${isBookmarked ? " · 다시 볼 문제" : ""}`}
+            className={`relative flex min-h-[44px] items-center justify-center rounded-lg text-sm font-bold transition ${TONE[status]} ${
               current ? "ring-2 ring-indigo-500 ring-offset-1" : ""
             }`}
           >
-            {numberLabels?.[index] ?? index + 1}
+            {label}
+            {isBookmarked ? (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500 ring-1 ring-white"
+              />
+            ) : null}
           </button>
         );
       })}

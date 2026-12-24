@@ -13,6 +13,8 @@ interface QuestionViewProps {
   showResult: boolean;
   locked?: boolean;
   onSelect?: (index: number) => void;
+  /** 문항 상단 칩 줄 오른쪽에 함께 표시할 버튼 (예: 다시 볼 문제 토글) */
+  headerAction?: React.ReactNode;
 }
 
 export default function QuestionView({
@@ -23,6 +25,7 @@ export default function QuestionView({
   showResult,
   locked = false,
   onSelect,
+  headerAction,
 }: QuestionViewProps) {
   const answer = question.answer_index;
   const disabled = locked || !onSelect;
@@ -68,9 +71,12 @@ export default function QuestionView({
 
   return (
     <div className="min-w-0 max-w-full">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="chip bg-indigo-50 text-indigo-700">{numberLabel}</span>
-        <span className="chip bg-slate-100 text-slate-600">{subjectLabel}</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="chip bg-indigo-50 text-indigo-700">{numberLabel}</span>
+          <span className="chip bg-slate-100 text-slate-600">{subjectLabel}</span>
+        </div>
+        {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
       </div>
 
       <p className="break-words whitespace-pre-wrap text-[15px] font-semibold leading-relaxed text-slate-900 sm:text-base">

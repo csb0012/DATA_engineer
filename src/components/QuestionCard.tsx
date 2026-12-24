@@ -4,6 +4,7 @@ import type { ExplanationLite, Question } from "@/lib/types";
 import { CIRCLED } from "@/lib/types";
 import QuestionView from "./QuestionView";
 import ExplanationPanel from "./ExplanationPanel";
+import BookmarkToggleButton from "./BookmarkToggleButton";
 
 interface QuestionCardProps {
   question: Question;
@@ -16,6 +17,10 @@ interface QuestionCardProps {
   locked?: boolean;
   onSelect?: (index: number) => void;
   className?: string;
+  /** '다시 볼 문제' 체크 상태. onToggleBookmark와 함께 넘기면 문항 상단에 토글 버튼 표시 */
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
+  bookmarkDisabled?: boolean;
 }
 
 export default function QuestionCard({
@@ -29,6 +34,9 @@ export default function QuestionCard({
   locked = false,
   onSelect,
   className,
+  bookmarked = false,
+  onToggleBookmark,
+  bookmarkDisabled = false,
 }: QuestionCardProps) {
   const isCorrect =
     selectedIndex !== null && selectedIndex === question.answer_index;
@@ -46,6 +54,15 @@ export default function QuestionCard({
         showResult={showResult}
         locked={locked}
         onSelect={onSelect}
+        headerAction={
+          onToggleBookmark ? (
+            <BookmarkToggleButton
+              bookmarked={bookmarked}
+              onToggle={onToggleBookmark}
+              disabled={bookmarkDisabled}
+            />
+          ) : undefined
+        }
       />
 
       {showResult && selectedIndex !== null ? (

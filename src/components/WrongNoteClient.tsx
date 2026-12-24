@@ -12,6 +12,7 @@ import { standardShortLabel, subjectForQuestion } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { recordAttempt } from "@/lib/attempts";
+import { setReviewBookmark } from "@/lib/bookmarks";
 import {
   WRONG_CONCEPT_BRIEFS,
   conceptsForQuestion,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/wrong-concepts";
 import MarkdownLite from "./MarkdownLite";
 import QuestionCard from "./QuestionCard";
+import BookmarkToggleButton from "./BookmarkToggleButton";
 
 export interface WrongItemInitial {
   question: Question;
@@ -30,13 +32,35 @@ export interface WrongItemInitial {
   lastAnsweredAt: string | null;
   lastWrongAt: string | null;
   manualResolved: boolean;
+  /** '다시 볼 문제' 체크 여부 (bookmarks.kind = 'bookmark') */
+  bookmarked: boolean;
+  bookmarkedAt: string | null;
   explanation: ExplanationLite | null;
 }
 
-type StatusFilter = "all" | "open" | "resolved";
+type StatusFilter = "all" | "wrong" | "bookmarked" | "resolved";
 
+/** 한 번이라도 틀린 이력이 있는 문항인지 */
+function hasWrongHistory(item: WrongItemInitial): boolean {
+  return item.wrongCount > 0;
+}
+
+/** 틀린 이력이 있고, 해결 표시되었거나 최근 풀이가 정답인 문항 */
 function isResolved(item: WrongItemInitial): boolean {
-  return item.manualResolved || item.latestCorrect === true;
+  return (
+    hasWrongHistory(item) &&
+    (item.manualResolved || item.latestCorrect === true)
+  );
+}
+
+/** 아직 해결되지 않은 오답 문항 */
+function isOpenWrong(item: WrongItemInitial): boolean {
+  return hasWrongHistory(item) && !isResolved(item);
+}
+
+/** 복습 세션에 넣을 문항: 해결 안 된 오답 또는 다시 볼 문제 체크 문항 */
+function needsReview(item: WrongItemInitial): boolean {
+  return isOpenWrong(item) || item.bookmarked;
 }
 
 const CONCEPT_TONE: Record<string, string> = {
@@ -127,7 +151,9 @@ export default function WrongNoteClient({
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [warning, setWarning] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [bookmarkSavingId, setBookmarkSavingId] = useState<string | null>(null);
   const savingRef = useRef<Set<string>>(new Set());
+  const bookmarkSavingRef = useRef<Set<string>>(new Set());
 
   // 자주 틀린 개념 필터 · 문항별 관련 개념 박스
   const [conceptFilter, setConceptFilter] = useState<string | null>(null);
@@ -145,21 +171,31 @@ export default function WrongNoteClient({
     setItems(initialItems);
   }, [initialItems]);
 
-  const openCount = items.filter((it) => !isResolved(it)).length;
-  const resolvedCount = items.length - openCount;
+  // 오답 이력도 없고 '다시 볼 문제' 체크도 해제된 문항은 오답노트에서 제외
+  const activeItems = useMemo(
+    () => items.filter((it) => hasWrongHistory(it) || it.bookmarked),
+    [items]
+  );
+
+  const openCount = activeItems.filter(isOpenWrong).length;
+  const resolvedCount = activeItems.filter(isResolved).length;
+  const wrongHistoryCount = activeItems.filter(hasWrongHistory).length;
+  const bookmarkedCount = activeItems.filter((it) => it.bookmarked).length;
 
   const subjectOptions = useMemo(() => {
     const set = new Set<string>();
-    for (const it of items) {
+    for (const it of activeItems) {
       set.add(subjectForQuestion(it.question, it.examStandard));
     }
     return Array.from(set);
-  }, [items]);
+  }, [activeItems]);
 
   const filtered = useMemo(() => {
-    return items.filter((it) => {
+    return activeItems.filter((it) => {
+      const wrong = hasWrongHistory(it);
       const resolved = isResolved(it);
-      if (statusFilter === "open" && resolved) return false;
+      if (statusFilter === "wrong" && !(wrong && !resolved)) return false;
+      if (statusFilter === "bookmarked" && !it.bookmarked) return false;
       if (statusFilter === "resolved" && !resolved) return false;
       if (standardFilter !== "all" && it.examStandard !== standardFilter)
         return false;
@@ -178,13 +214,13 @@ export default function WrongNoteClient({
         return false;
       return true;
     });
-  }, [items, statusFilter, standardFilter, subjectFilter, conceptFilter]);
+  }, [activeItems, statusFilter, standardFilter, subjectFilter, conceptFilter]);
 
-  // 자주 틀린 개념: 복습 필요(현재 틀린) 문항 기준, 없으면 전체 오답노트 기준
+  // 자주 틀린 개념: 복습 필요(현재 틀린) 문항 기준, 없으면 오답노트 전체 기준
   const conceptBaseItems = useMemo(() => {
-    const open = items.filter((it) => !isResolved(it));
-    return open.length > 0 ? open : items;
-  }, [items]);
+    const open = activeItems.filter(isOpenWrong);
+    return open.length > 0 ? open : activeItems;
+  }, [activeItems]);
 
   const conceptCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -225,6 +261,19 @@ export default function WrongNoteClient({
     }
     return base;
   }, [conceptCounts, showAllConcepts, conceptFilter, activeConceptCount]);
+
+  // '다시 풀기' 버튼이 실제로 시작할 복습 큐 (현재 필터 우선, 없으면 전체에서)
+  const reviewQueuePreview = useMemo(() => {
+    const inView = filtered.filter(needsReview);
+    return inView.length > 0 ? inView : activeItems.filter(needsReview);
+  }, [filtered, activeItems]);
+
+  const reviewLabel =
+    statusFilter === "bookmarked"
+      ? `다시 볼 문제 ${reviewQueuePreview.length}문항 다시 풀기`
+      : statusFilter === "wrong"
+        ? `오답 ${reviewQueuePreview.length}문항 다시 풀기`
+        : `복습 필요 ${reviewQueuePreview.length}문항 다시 풀기`;
 
   async function toggleManualResolved(item: WrongItemInitial) {
     const qid = item.question.id;
@@ -275,6 +324,45 @@ export default function WrongNoteClient({
     );
   }
 
+  // '다시 볼 문제' 체크 추가/해제 — 낙관적 업데이트 후 실패 시 되돌림
+  async function toggleBookmark(item: WrongItemInitial) {
+    const qid = item.question.id;
+    if (bookmarkSavingRef.current.has(qid)) return;
+    bookmarkSavingRef.current.add(qid);
+    const next = !item.bookmarked;
+    setWarning(null);
+    setBookmarkSavingId(qid);
+
+    const applyBookmarked = (on: boolean) => {
+      setItems((prev) =>
+        prev.map((it) =>
+          it.question.id === qid ? { ...it, bookmarked: on } : it
+        )
+      );
+      setReviewQueue((prev) =>
+        prev.map((it) =>
+          it.question.id === qid ? { ...it, bookmarked: on } : it
+        )
+      );
+    };
+    applyBookmarked(next);
+
+    const { error } = await setReviewBookmark(userId, qid, next);
+    bookmarkSavingRef.current.delete(qid);
+    setBookmarkSavingId(null);
+
+    if (error) {
+      applyBookmarked(!next);
+      setWarning(`다시 볼 문제 저장에 실패했습니다: ${error}`);
+      return;
+    }
+
+    // 해제된 문항이 오답 이력 없는 정답 문항이면 목록에서 깔끔하게 제거
+    if (!next && !hasWrongHistory(item)) {
+      setItems((prev) => prev.filter((it) => it.question.id !== qid));
+    }
+  }
+
   async function handleExpandedSelect(item: WrongItemInitial, index: number) {
     const qid = item.question.id;
     if (expandedAnswers[qid] !== undefined) return;
@@ -314,10 +402,10 @@ export default function WrongNoteClient({
   }
 
   function startReview() {
-    const queue = filtered.filter((it) => !isResolved(it));
-    const target = queue.length > 0 ? queue : items.filter((it) => !isResolved(it));
+    let target = filtered.filter(needsReview);
+    if (target.length === 0) target = activeItems.filter(needsReview);
     if (target.length === 0) {
-      setWarning("복습할 오답이 없습니다. 모두 해결했어요! 🎉");
+      setWarning("복습할 문제가 없습니다. 모두 해결했어요! 🎉");
       return;
     }
     setWarning(null);
@@ -430,11 +518,12 @@ export default function WrongNoteClient({
           <div className="card p-6 text-center">
             <div className="text-4xl">🎉</div>
             <h1 className="mt-3 text-xl font-bold text-slate-900">
-              오답 복습 완료!
+              복습 완료!
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              {reviewQueue.length}문항 중 {correct}문항을 맞혔습니다. 맞힌 문항은
-              해결됨으로 표시됩니다.
+              {reviewQueue.length}문항 중 {correct}문항을 맞혔습니다. 맞힌 오답은
+              해결됨으로 표시되고, &lsquo;다시 볼 문제&rsquo;로 체크한 문항은
+              체크를 해제할 때까지 남습니다.
             </p>
             <button type="button" onClick={exitReview} className="btn-primary mt-5">
               오답노트로 돌아가기
@@ -509,6 +598,11 @@ export default function WrongNoteClient({
                   ? "🙈 다시 가리기"
                   : "👁 정답·해설 보기"}
             </button>
+            <BookmarkToggleButton
+              bookmarked={item.bookmarked}
+              onToggle={() => void toggleBookmark(item)}
+              disabled={bookmarkSavingId === item.question.id}
+            />
             {reviewRelatedIds.length > 0 ? (
               <button
                 type="button"
@@ -543,7 +637,9 @@ export default function WrongNoteClient({
         {answered ? (
           <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-xs text-indigo-800">
             {selected === item.question.answer_index
-              ? "정답입니다! 이 문항은 해결됨으로 표시됩니다."
+              ? hasWrongHistory(item)
+                ? "정답입니다! 이 문항은 해결됨으로 표시됩니다."
+                : "정답입니다!"
               : "아직 틀렸어요. 해설을 읽고 다시 기억해 두세요. 이 문항은 복습 필요로 남습니다."}
           </div>
         ) : null}
@@ -583,7 +679,8 @@ export default function WrongNoteClient({
             📕 오답노트
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            내가 틀린 문제를 모아 다시 풀고, 해결 상태를 관리합니다.
+            틀린 문제와 &lsquo;다시 볼 문제&rsquo;로 체크한 문항을 모아 다시
+            풀고, 해결 상태를 관리합니다.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -599,10 +696,10 @@ export default function WrongNoteClient({
           <button
             type="button"
             onClick={startReview}
-            disabled={openCount === 0}
+            disabled={reviewQueuePreview.length === 0}
             className="btn-primary"
           >
-            🔁 복습 필요 {openCount}문항 다시 풀기
+            🔁 {reviewLabel}
           </button>
         </div>
       </div>
@@ -613,14 +710,15 @@ export default function WrongNoteClient({
         </div>
       ) : null}
 
-      {items.length === 0 ? (
+      {activeItems.length === 0 ? (
         <div className="card p-8 text-center">
           <div className="text-3xl">✨</div>
           <p className="mt-2 text-sm font-medium text-slate-600">
-            아직 틀린 문제가 없습니다.
+            아직 오답이나 다시 볼 문제가 없습니다.
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            문제를 풀다 틀리면 오답이 자동으로 여기에 모입니다.
+            문제를 풀다 틀리면 오답이 자동으로 모이고, 학습 모드에서 &lsquo;다시
+            볼 문제&rsquo;를 체크하면 여기에 함께 모입니다.
           </p>
           <Link href="/" className="btn-primary mt-4">
             문제 풀러 가기
@@ -743,8 +841,12 @@ export default function WrongNoteClient({
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {(
               [
-                { key: "all", label: `전체 (${items.length})` },
-                { key: "open", label: `복습 필요 (${openCount})` },
+                { key: "all", label: `전체 (${activeItems.length})` },
+                { key: "wrong", label: `오답만 (${wrongHistoryCount})` },
+                {
+                  key: "bookmarked",
+                  label: `다시 볼 문제 (${bookmarkedCount})`,
+                },
                 { key: "resolved", label: `해결됨 (${resolvedCount})` },
               ] as Array<{ key: StatusFilter; label: string }>
             ).map((tab) => (
@@ -752,6 +854,7 @@ export default function WrongNoteClient({
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
+                aria-pressed={statusFilter === tab.key}
                 className={`chip border !px-3 !py-1.5 text-xs transition ${
                   statusFilter === tab.key
                     ? "border-indigo-500 bg-indigo-50 text-indigo-700"
@@ -797,12 +900,19 @@ export default function WrongNoteClient({
 
           {filtered.length === 0 ? (
             <div className="card p-6 text-center text-sm text-slate-500">
-              필터 조건에 맞는 오답이 없습니다.
+              {statusFilter === "bookmarked"
+                ? "다시 볼 문제로 체크한 문항이 없습니다."
+                : statusFilter === "wrong"
+                  ? "복습이 필요한 오답이 없습니다."
+                  : statusFilter === "resolved"
+                    ? "해결된 문항이 없습니다."
+                    : "필터 조건에 맞는 문항이 없습니다."}
             </div>
           ) : (
             <div className="space-y-3">
               {filtered.map((item) => {
                 const q = item.question;
+                const wrong = hasWrongHistory(item);
                 const resolved = isResolved(item);
                 const expanded = expandedId === q.id;
                 const subject = subjectForQuestion(q, item.examStandard);
@@ -819,15 +929,26 @@ export default function WrongNoteClient({
                   <article key={q.id} className="card overflow-hidden">
                     <div className="p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`chip ${
-                            resolved
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-rose-50 text-rose-700"
-                          }`}
-                        >
-                          {resolved ? "해결됨" : "복습 필요"}
-                        </span>
+                        {item.bookmarked ? (
+                          <span className="chip bg-amber-100 text-amber-800">
+                            다시 볼 문제
+                          </span>
+                        ) : null}
+                        {wrong ? (
+                          <span
+                            className={`chip ${
+                              resolved
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            {resolved ? "해결됨" : "복습 필요"}
+                          </span>
+                        ) : (
+                          <span className="chip bg-emerald-50 text-emerald-700">
+                            {item.latestCorrect === true ? "정답" : "미풀이"}
+                          </span>
+                        )}
                         <span className="chip bg-slate-100 text-slate-600">
                           {standardShortLabel(item.examStandard)}
                         </span>
@@ -844,8 +965,17 @@ export default function WrongNoteClient({
                       </p>
 
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                        <span>오답 {item.wrongCount}회</span>
-                        <span>최근 풀이 {formatDateTime(item.lastAnsweredAt)}</span>
+                        {wrong ? <span>오답 {item.wrongCount}회</span> : null}
+                        <span>
+                          {item.lastAnsweredAt
+                            ? `최근 풀이 ${formatDateTime(item.lastAnsweredAt)}`
+                            : "아직 풀지 않음"}
+                        </span>
+                        {item.bookmarked && item.bookmarkedAt ? (
+                          <span className="text-amber-700">
+                            다시 볼 문제 체크 {formatDateTime(item.bookmarkedAt)}
+                          </span>
+                        ) : null}
                         {item.manualResolved ? (
                           <span className="text-indigo-600">직접 해결 표시됨</span>
                         ) : item.latestCorrect === true ? (
@@ -865,20 +995,30 @@ export default function WrongNoteClient({
                         >
                           {expanded ? "접기" : "다시 풀기 · 해설"}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void toggleManualResolved(item)}
-                          disabled={togglingId === q.id}
-                          className={
-                            item.manualResolved ? "btn-secondary" : "btn-primary"
-                          }
-                        >
-                          {togglingId === q.id
-                            ? "저장 중..."
-                            : item.manualResolved
-                              ? "해결 표시 해제"
-                              : "해결됨으로 표시"}
-                        </button>
+                        <BookmarkToggleButton
+                          bookmarked={item.bookmarked}
+                          onToggle={() => void toggleBookmark(item)}
+                          disabled={bookmarkSavingId === q.id}
+                          size="md"
+                        />
+                        {wrong ? (
+                          <button
+                            type="button"
+                            onClick={() => void toggleManualResolved(item)}
+                            disabled={togglingId === q.id}
+                            className={
+                              item.manualResolved
+                                ? "btn-secondary"
+                                : "btn-primary"
+                            }
+                          >
+                            {togglingId === q.id
+                              ? "저장 중..."
+                              : item.manualResolved
+                                ? "해결 표시 해제"
+                                : "해결됨으로 표시"}
+                          </button>
+                        ) : null}
                       </div>
                     </div>
 
